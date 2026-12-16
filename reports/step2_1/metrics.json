@@ -1,0 +1,1104 @@
+{
+  "allen_summary": {
+    "n_total_good_cortical": 10809,
+    "n_curated_allen_units": 10331,
+    "n_positive_spikes_dropped": 478,
+    "labeled_counts": {
+      "EXC": 2171,
+      "PV": 142,
+      "SST": 98,
+      "VIP": 21
+    },
+    "n_unlabeled": 7899,
+    "unlabeled_predictions": {
+      "full_multimodal": {
+        "n_units": 7899,
+        "pred_fractions_balanced_raw": {
+          "EXC": 0.7797189517660463,
+          "PV": 0.12102797822509179,
+          "SST": 0.09266995822255981,
+          "VIP": 0.006583111786302063
+        },
+        "mean_norm_entropy": 0.6229909535821238,
+        "ood_flagged_fraction": 0.1012786428661856
+      },
+      "no_depth_multimodal": {
+        "n_units": 7899,
+        "pred_fractions_balanced_raw": {
+          "EXC": 0.7787061653373845,
+          "PV": 0.12216736295733638,
+          "SST": 0.08722623116850234,
+          "VIP": 0.011900240536776806
+        },
+        "mean_norm_entropy": 0.6232897970214156,
+        "ood_flagged_fraction": 0.10469679706291936
+      },
+      "morphology_depth_only": {
+        "n_units": 7899,
+        "pred_fractions_balanced_raw": {
+          "EXC": 0.7688314976579314,
+          "PV": 0.12140777313583997,
+          "SST": 0.09912647170527915,
+          "VIP": 0.010634257500949488
+        },
+        "mean_norm_entropy": 0.6256118543140866,
+        "ood_flagged_fraction": 0.08798582098999873
+      },
+      "waveform_only_no_depth": {
+        "n_units": 7899,
+        "pred_fractions_balanced_raw": {
+          "EXC": 0.7649069502468667,
+          "PV": 0.12343334599316369,
+          "SST": 0.0882390175971642,
+          "VIP": 0.023420686162805418
+        },
+        "mean_norm_entropy": 0.6076672547142973,
+        "ood_flagged_fraction": 0.07912393973920749
+      }
+    }
+  },
+  "allen_lomo_cv": {
+    "classes": [
+      "EXC",
+      "PV",
+      "SST",
+      "VIP"
+    ],
+    "full_multimodal": {
+      "n_raw_features": 40,
+      "n_transformed_features": 26,
+      "macro_f1": 0.6249044107218611,
+      "balanced_accuracy": 0.645152544315486,
+      "pv_vs_exc_f1": 0.8131147540983606,
+      "pv_vs_exc_f1_lgbm": 0.7873015873015873,
+      "pv_vs_exc_f1_extratrees": 0.8406779661016949,
+      "interneuron_3class_bal_acc": 0.622321228961068,
+      "interneuron_3class_macro_f1": 0.625641625536344,
+      "roc_auc": {
+        "EXC": 0.9521169861867775,
+        "PV": 0.9485023679193062,
+        "SST": 0.8921794939055313,
+        "VIP": 0.7330489225968281
+      },
+      "pr_auc": {
+        "EXC": 0.9930366359463192,
+        "PV": 0.7268006190038856,
+        "SST": 0.5212858415108732,
+        "VIP": 0.1628599430341766
+      },
+      "confusion_matrix": [
+        [
+          2081,
+          25,
+          61,
+          4
+        ],
+        [
+          14,
+          112,
+          14,
+          2
+        ],
+        [
+          19,
+          15,
+          63,
+          1
+        ],
+        [
+          11,
+          5,
+          1,
+          4
+        ]
+      ],
+      "classification_report": {
+        "EXC": {
+          "precision": 0.9792941176470589,
+          "recall": 0.9585444495624136,
+          "f1-score": 0.9688081936685289,
+          "support": 2171.0
+        },
+        "PV": {
+          "precision": 0.7133757961783439,
+          "recall": 0.7887323943661971,
+          "f1-score": 0.7491638795986622,
+          "support": 142.0
+        },
+        "SST": {
+          "precision": 0.45323741007194246,
+          "recall": 0.6428571428571429,
+          "f1-score": 0.5316455696202531,
+          "support": 98.0
+        },
+        "VIP": {
+          "precision": 0.36363636363636365,
+          "recall": 0.19047619047619047,
+          "f1-score": 0.25,
+          "support": 21.0
+        },
+        "accuracy": 0.9292763157894737,
+        "macro avg": {
+          "precision": 0.6273859218834272,
+          "recall": 0.645152544315486,
+          "f1-score": 0.6249044107218611,
+          "support": 2432.0
+        },
+        "weighted avg": {
+          "precision": 0.9372535042321148,
+          "recall": 0.9292763157894737,
+          "f1-score": 0.9321608244984255,
+          "support": 2432.0
+        }
+      },
+      "top_features": [
+        [
+          "wf_repolarization_slope",
+          352.0
+        ],
+        [
+          "normalized_cortical_depth",
+          281.0
+        ],
+        [
+          "acg_pc0",
+          267.0
+        ],
+        [
+          "wf_duration_ms",
+          260.0
+        ],
+        [
+          "lvr",
+          249.0
+        ],
+        [
+          "wf_halfwidth_ms",
+          222.0
+        ],
+        [
+          "wf_pt_ratio",
+          220.0
+        ],
+        [
+          "wf_trough_2nd_deriv",
+          214.0
+        ],
+        [
+          "log10_firing_rate",
+          214.0
+        ],
+        [
+          "isi_median_ms",
+          214.0
+        ],
+        [
+          "acg_pc3",
+          208.0
+        ],
+        [
+          "acg_pc4",
+          208.0
+        ],
+        [
+          "acg_pc2",
+          203.0
+        ],
+        [
+          "acg_pc5",
+          194.0
+        ],
+        [
+          "wf_recovery_slope",
+          192.0
+        ]
+      ]
+    },
+    "no_depth_multimodal": {
+      "n_raw_features": 39,
+      "n_transformed_features": 25,
+      "macro_f1": 0.591798596077496,
+      "balanced_accuracy": 0.6224034342264683,
+      "pv_vs_exc_f1": 0.8184818481848185,
+      "pv_vs_exc_f1_lgbm": 0.8,
+      "pv_vs_exc_f1_extratrees": 0.8378378378378378,
+      "interneuron_3class_bal_acc": 0.5960045990227076,
+      "interneuron_3class_macro_f1": 0.5943829101251891,
+      "roc_auc": {
+        "EXC": 0.9510157404024842,
+        "PV": 0.9498093363675504,
+        "SST": 0.8821677771365615,
+        "VIP": 0.7205664513835397
+      },
+      "pr_auc": {
+        "EXC": 0.9927355694444016,
+        "PV": 0.7241038958538006,
+        "SST": 0.5042662740802143,
+        "VIP": 0.10035124998970994
+      },
+      "confusion_matrix": [
+        [
+          2077,
+          24,
+          57,
+          13
+        ],
+        [
+          14,
+          109,
+          17,
+          2
+        ],
+        [
+          19,
+          15,
+          61,
+          3
+        ],
+        [
+          10,
+          4,
+          4,
+          3
+        ]
+      ],
+      "classification_report": {
+        "EXC": {
+          "precision": 0.9797169811320755,
+          "recall": 0.9567019806540764,
+          "f1-score": 0.9680727103239338,
+          "support": 2171.0
+        },
+        "PV": {
+          "precision": 0.7171052631578947,
+          "recall": 0.7676056338028169,
+          "f1-score": 0.7414965986394558,
+          "support": 142.0
+        },
+        "SST": {
+          "precision": 0.43884892086330934,
+          "recall": 0.6224489795918368,
+          "f1-score": 0.5147679324894515,
+          "support": 98.0
+        },
+        "VIP": {
+          "precision": 0.14285714285714285,
+          "recall": 0.14285714285714285,
+          "f1-score": 0.14285714285714285,
+          "support": 21.0
+        },
+        "accuracy": 0.9251644736842105,
+        "macro avg": {
+          "precision": 0.5696320770026055,
+          "recall": 0.6224034342264683,
+          "f1-score": 0.591798596077496,
+          "support": 2432.0
+        },
+        "weighted avg": {
+          "precision": 0.9353625442642931,
+          "recall": 0.9251644736842105,
+          "f1-score": 0.9294513275098805,
+          "support": 2432.0
+        }
+      },
+      "top_features": [
+        [
+          "wf_repolarization_slope",
+          354.0
+        ],
+        [
+          "wf_duration_ms",
+          301.0
+        ],
+        [
+          "acg_pc0",
+          294.0
+        ],
+        [
+          "lvr",
+          290.0
+        ],
+        [
+          "wf_halfwidth_ms",
+          229.0
+        ],
+        [
+          "wf_trough_2nd_deriv",
+          227.0
+        ],
+        [
+          "acg_pc2",
+          227.0
+        ],
+        [
+          "acg_pc4",
+          225.0
+        ],
+        [
+          "log10_firing_rate",
+          217.0
+        ],
+        [
+          "wf_pt_ratio",
+          211.0
+        ],
+        [
+          "acg_pc5",
+          211.0
+        ],
+        [
+          "wf_recovery_slope",
+          203.0
+        ],
+        [
+          "acg_pc3",
+          201.0
+        ],
+        [
+          "acg_pc1",
+          195.0
+        ],
+        [
+          "isi_median_ms",
+          193.0
+        ]
+      ]
+    },
+    "morphology_depth_only": {
+      "n_raw_features": 10,
+      "n_transformed_features": 10,
+      "macro_f1": 0.5451631315762407,
+      "balanced_accuracy": 0.5813541897124229,
+      "pv_vs_exc_f1": 0.8157894736842105,
+      "pv_vs_exc_f1_lgbm": 0.7725856697819314,
+      "pv_vs_exc_f1_extratrees": 0.8294314381270903,
+      "interneuron_3class_bal_acc": 0.5448245025709815,
+      "interneuron_3class_macro_f1": 0.5404313684777057,
+      "roc_auc": {
+        "EXC": 0.9333216855413842,
+        "PV": 0.931087397748939,
+        "SST": 0.8584063445429586,
+        "VIP": 0.5375362919950227
+      },
+      "pr_auc": {
+        "EXC": 0.9880721696881879,
+        "PV": 0.6814113620041312,
+        "SST": 0.37513516770537697,
+        "VIP": 0.03468837973320238
+      },
+      "confusion_matrix": [
+        [
+          2047,
+          29,
+          83,
+          12
+        ],
+        [
+          14,
+          106,
+          20,
+          2
+        ],
+        [
+          24,
+          20,
+          53,
+          1
+        ],
+        [
+          11,
+          3,
+          5,
+          2
+        ]
+      ],
+      "classification_report": {
+        "EXC": {
+          "precision": 0.9766221374045801,
+          "recall": 0.9428834638415476,
+          "f1-score": 0.9594562924771503,
+          "support": 2171.0
+        },
+        "PV": {
+          "precision": 0.6708860759493671,
+          "recall": 0.7464788732394366,
+          "f1-score": 0.7066666666666667,
+          "support": 142.0
+        },
+        "SST": {
+          "precision": 0.32919254658385094,
+          "recall": 0.5408163265306123,
+          "f1-score": 0.4092664092664093,
+          "support": 98.0
+        },
+        "VIP": {
+          "precision": 0.11764705882352941,
+          "recall": 0.09523809523809523,
+          "f1-score": 0.10526315789473684,
+          "support": 21.0
+        },
+        "accuracy": 0.9078947368421053,
+        "macro avg": {
+          "precision": 0.5235869546903319,
+          "recall": 0.5813541897124229,
+          "f1-score": 0.5451631315762407,
+          "support": 2432.0
+        },
+        "weighted avg": {
+          "precision": 0.9252647783267538,
+          "recall": 0.9078947368421053,
+          "f1-score": 0.9151500460766684,
+          "support": 2432.0
+        }
+      },
+      "top_features": [
+        [
+          "wf_halfwidth_ms",
+          628.0
+        ],
+        [
+          "wf_duration_ms",
+          598.0
+        ],
+        [
+          "normalized_cortical_depth",
+          588.0
+        ],
+        [
+          "wf_repolarization_slope",
+          530.0
+        ],
+        [
+          "wf_trough_2nd_deriv",
+          524.0
+        ],
+        [
+          "wf_recovery_slope",
+          471.0
+        ],
+        [
+          "wf_pre_peak_ratio",
+          397.0
+        ],
+        [
+          "wf_asymmetry",
+          356.0
+        ],
+        [
+          "wf_pt_ratio",
+          351.0
+        ],
+        [
+          "spatial_spread_um",
+          325.0
+        ]
+      ]
+    },
+    "waveform_only_no_depth": {
+      "n_raw_features": 9,
+      "n_transformed_features": 9,
+      "macro_f1": 0.5268032484484088,
+      "balanced_accuracy": 0.5622505845098889,
+      "pv_vs_exc_f1": 0.8184818481848185,
+      "pv_vs_exc_f1_lgbm": 0.778816199376947,
+      "pv_vs_exc_f1_extratrees": 0.8239202657807309,
+      "interneuron_3class_bal_acc": 0.5041678643288301,
+      "interneuron_3class_macro_f1": 0.5037378260656781,
+      "roc_auc": {
+        "EXC": 0.9350123801909886,
+        "PV": 0.9268097668983332,
+        "SST": 0.8546071384852142,
+        "VIP": 0.4855325788548518
+      },
+      "pr_auc": {
+        "EXC": 0.9884798217775572,
+        "PV": 0.6746972373988723,
+        "SST": 0.314367555810097,
+        "VIP": 0.009795434179321823
+      },
+      "confusion_matrix": [
+        [
+          2042,
+          25,
+          76,
+          28
+        ],
+        [
+          14,
+          109,
+          18,
+          1
+        ],
+        [
+          23,
+          21,
+          53,
+          1
+        ],
+        [
+          12,
+          3,
+          6,
+          0
+        ]
+      ],
+      "classification_report": {
+        "EXC": {
+          "precision": 0.9765662362505978,
+          "recall": 0.9405803777061262,
+          "f1-score": 0.9582355701548568,
+          "support": 2171.0
+        },
+        "PV": {
+          "precision": 0.689873417721519,
+          "recall": 0.7676056338028169,
+          "f1-score": 0.7266666666666667,
+          "support": 142.0
+        },
+        "SST": {
+          "precision": 0.3464052287581699,
+          "recall": 0.5408163265306123,
+          "f1-score": 0.42231075697211157,
+          "support": 98.0
+        },
+        "VIP": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1-score": 0.0,
+          "support": 21.0
+        },
+        "accuracy": 0.90625,
+        "macro avg": {
+          "precision": 0.5032112206825717,
+          "recall": 0.5622505845098889,
+          "f1-score": 0.5268032484484088,
+          "support": 2432.0
+        },
+        "weighted avg": {
+          "precision": 0.9260012486162846,
+          "recall": 0.90625,
+          "f1-score": 0.9148447959112366,
+          "support": 2432.0
+        }
+      },
+      "top_features": [
+        [
+          "wf_halfwidth_ms",
+          726.0
+        ],
+        [
+          "wf_trough_2nd_deriv",
+          585.0
+        ],
+        [
+          "wf_repolarization_slope",
+          571.0
+        ],
+        [
+          "wf_duration_ms",
+          559.0
+        ],
+        [
+          "wf_recovery_slope",
+          524.0
+        ],
+        [
+          "wf_pre_peak_ratio",
+          500.0
+        ],
+        [
+          "wf_pt_ratio",
+          485.0
+        ],
+        [
+          "wf_asymmetry",
+          462.0
+        ],
+        [
+          "spatial_spread_um",
+          346.0
+        ]
+      ]
+    },
+    "unfiltered_multimodal": {
+      "n_raw_features": 40,
+      "n_transformed_features": 26,
+      "macro_f1": 0.6798216172783437,
+      "balanced_accuracy": 0.6789734866835194,
+      "pv_vs_exc_f1": 0.835016835016835,
+      "pv_vs_exc_f1_lgbm": 0.8051948051948052,
+      "pv_vs_exc_f1_extratrees": 0.8378378378378378,
+      "interneuron_3class_bal_acc": 0.6267765322091278,
+      "interneuron_3class_macro_f1": 0.6306115322087246,
+      "roc_auc": {
+        "EXC": 0.9501492152741379,
+        "PV": 0.9461159972938065,
+        "SST": 0.8762000944336604,
+        "VIP": 0.7591989097588434
+      },
+      "pr_auc": {
+        "EXC": 0.9923973740107068,
+        "PV": 0.7165641910950465,
+        "SST": 0.5368001836099036,
+        "VIP": 0.2505450171730889
+      },
+      "confusion_matrix": [
+        [
+          2102,
+          22,
+          43,
+          4
+        ],
+        [
+          15,
+          111,
+          16,
+          0
+        ],
+        [
+          23,
+          12,
+          62,
+          1
+        ],
+        [
+          7,
+          4,
+          3,
+          7
+        ]
+      ],
+      "classification_report": {
+        "EXC": {
+          "precision": 0.9790405216581276,
+          "recall": 0.9682174113311838,
+          "f1-score": 0.9735988883742474,
+          "support": 2171.0
+        },
+        "PV": {
+          "precision": 0.7449664429530202,
+          "recall": 0.7816901408450704,
+          "f1-score": 0.7628865979381443,
+          "support": 142.0
+        },
+        "SST": {
+          "precision": 0.5,
+          "recall": 0.6326530612244898,
+          "f1-score": 0.5585585585585585,
+          "support": 98.0
+        },
+        "VIP": {
+          "precision": 0.5833333333333334,
+          "recall": 0.3333333333333333,
+          "f1-score": 0.42424242424242425,
+          "support": 21.0
+        },
+        "accuracy": 0.9383223684210527,
+        "macro avg": {
+          "precision": 0.7018350744861203,
+          "recall": 0.6789734866835194,
+          "f1-score": 0.6798216172783437,
+          "support": 2432.0
+        },
+        "weighted avg": {
+          "precision": 0.9426530458137845,
+          "recall": 0.9383223684210527,
+          "f1-score": 0.9398276781313889,
+          "support": 2432.0
+        }
+      },
+      "top_features": [
+        [
+          "wf_raw_repolarization_slope",
+          325.0
+        ],
+        [
+          "wf_raw_duration_ms",
+          304.0
+        ],
+        [
+          "normalized_cortical_depth",
+          283.0
+        ],
+        [
+          "acg_pc0",
+          279.0
+        ],
+        [
+          "wf_raw_halfwidth_ms",
+          255.0
+        ],
+        [
+          "lvr",
+          247.0
+        ],
+        [
+          "acg_pc4",
+          233.0
+        ],
+        [
+          "wf_raw_recovery_slope",
+          209.0
+        ],
+        [
+          "isi_median_ms",
+          209.0
+        ],
+        [
+          "acg_pc1",
+          204.0
+        ],
+        [
+          "acg_pc2",
+          201.0
+        ],
+        [
+          "log10_firing_rate",
+          200.0
+        ],
+        [
+          "wf_raw_pt_ratio",
+          190.0
+        ],
+        [
+          "acg_pc5",
+          189.0
+        ],
+        [
+          "acg_pc3",
+          182.0
+        ]
+      ]
+    }
+  },
+  "go_nogo": {
+    "pv_vs_exc_f1_ensemble": 0.8131147540983606,
+    "pv_vs_exc_f1_extratrees": 0.8406779661016949,
+    "pv_vs_exc_passed": false,
+    "sst_f1": 0.5316455696202531,
+    "sst_roc_auc": 0.8921794939055313,
+    "interneuron_3class_bal_acc": 0.622321228961068,
+    "interneuron_3class_macro_f1": 0.625641625536344,
+    "vip_count": 21,
+    "vip_f1": 0.25,
+    "vip_roc_auc": 0.7330489225968281,
+    "vip_pr_auc": 0.1628599430341766,
+    "no_depth_pv_vs_exc_f1": 0.8184818481848185,
+    "no_depth_macro_f1": 0.591798596077496
+  },
+  "ibl_wt_validation": {
+    "n_total_good_cortical": 325,
+    "n_positive_spikes_dropped": 37,
+    "n_negative_spike_units": 288,
+    "n_insertions": 24,
+    "n_subjects": 13,
+    "proportions": {
+      "all_cortex": {
+        "n_units": 288,
+        "full_multimodal": {
+          "EXC": 0.8263888888888888,
+          "PV": 0.11458333333333333,
+          "SST": 0.052083333333333336,
+          "VIP": 0.006944444444444444
+        },
+        "no_depth_multimodal": {
+          "EXC": 0.8263888888888888,
+          "PV": 0.11805555555555555,
+          "SST": 0.04513888888888889,
+          "VIP": 0.010416666666666666
+        },
+        "morphology_depth_only": {
+          "EXC": 0.7881944444444444,
+          "PV": 0.11458333333333333,
+          "SST": 0.09027777777777778,
+          "VIP": 0.006944444444444444
+        },
+        "waveform_only_no_depth": {
+          "EXC": 0.7951388888888888,
+          "PV": 0.12152777777777778,
+          "SST": 0.07291666666666667,
+          "VIP": 0.010416666666666666
+        }
+      },
+      "visual_cortex_only": {
+        "n_units": 288,
+        "full_multimodal": {
+          "EXC": 0.8263888888888888,
+          "PV": 0.11458333333333333,
+          "SST": 0.052083333333333336,
+          "VIP": 0.006944444444444444
+        },
+        "no_depth_multimodal": {
+          "EXC": 0.8263888888888888,
+          "PV": 0.11805555555555555,
+          "SST": 0.04513888888888889,
+          "VIP": 0.010416666666666666
+        },
+        "morphology_depth_only": {
+          "EXC": 0.7881944444444444,
+          "PV": 0.11458333333333333,
+          "SST": 0.09027777777777778,
+          "VIP": 0.006944444444444444
+        },
+        "waveform_only_no_depth": {
+          "EXC": 0.7951388888888888,
+          "PV": 0.12152777777777778,
+          "SST": 0.07291666666666667,
+          "VIP": 0.010416666666666666
+        }
+      },
+      "agreements": {
+        "full_vs_morph": 0.9305555555555556,
+        "full_vs_nodepth": 0.9930555555555556,
+        "full_vs_wfonly": 0.9409722222222222,
+        "nodepth_vs_wfonly": 0.9479166666666666
+      }
+    },
+    "laminar_depths": {
+      "allen_ground_truth": {
+        "EXC": {
+          "n": 2171,
+          "median_depth": 0.4523809523809524,
+          "mean_depth": 0.4696674509042863
+        },
+        "PV": {
+          "n": 142,
+          "median_depth": 0.4883720930232558,
+          "mean_depth": 0.5001608162695222
+        },
+        "SST": {
+          "n": 98,
+          "median_depth": 0.5200320512820513,
+          "mean_depth": 0.534753336048637
+        },
+        "VIP": {
+          "n": 21,
+          "median_depth": 0.34782608695652173,
+          "mean_depth": 0.4017139499742307
+        }
+      },
+      "ibl_wt_full": {
+        "EXC": {
+          "n": 238,
+          "median_depth": 0.7583333333333333,
+          "mean_depth": 0.7298941674768661
+        },
+        "PV": {
+          "n": 33,
+          "median_depth": 0.6991666666666666,
+          "mean_depth": 0.619297741622608
+        },
+        "SST": {
+          "n": 15,
+          "median_depth": 0.72,
+          "mean_depth": 0.695632946001367
+        },
+        "VIP": {
+          "n": 2,
+          "median_depth": 0.5365833333333333,
+          "mean_depth": 0.5365833333333333
+        }
+      },
+      "ibl_wt_nodepth": {
+        "EXC": {
+          "n": 238,
+          "median_depth": 0.7583333333333333,
+          "mean_depth": 0.7298941674768661
+        },
+        "PV": {
+          "n": 34,
+          "median_depth": 0.6999679487179487,
+          "mean_depth": 0.6272922524899167
+        },
+        "SST": {
+          "n": 13,
+          "median_depth": 0.6575,
+          "mean_depth": 0.6702602368391841
+        },
+        "VIP": {
+          "n": 3,
+          "median_depth": 0.6991666666666666,
+          "mean_depth": 0.6343888888888888
+        }
+      },
+      "ibl_wt_morph": {
+        "EXC": {
+          "n": 227,
+          "median_depth": 0.7547368421052632,
+          "mean_depth": 0.7260789063012487
+        },
+        "PV": {
+          "n": 33,
+          "median_depth": 0.6991666666666666,
+          "mean_depth": 0.6344039069440843
+        },
+        "SST": {
+          "n": 26,
+          "median_depth": 0.72,
+          "mean_depth": 0.7084252896226582
+        },
+        "VIP": {
+          "n": 2,
+          "median_depth": 0.7424999999999999,
+          "mean_depth": 0.7424999999999999
+        }
+      },
+      "ibl_wt_wfonly": {
+        "EXC": {
+          "n": 229,
+          "median_depth": 0.7566666666666666,
+          "mean_depth": 0.7269551327219593
+        },
+        "PV": {
+          "n": 35,
+          "median_depth": 0.7021428571428572,
+          "mean_depth": 0.6557719211669456
+        },
+        "SST": {
+          "n": 21,
+          "median_depth": 0.6575,
+          "mean_depth": 0.6603315033615784
+        },
+        "VIP": {
+          "n": 3,
+          "median_depth": 0.7828571428571428,
+          "mean_depth": 0.7891979949874687
+        }
+      }
+    },
+    "ibl_layer_breakdown": {
+      "L1": {
+        "EXC": 0,
+        "PV": 1,
+        "SST": 0,
+        "VIP": 0
+      },
+      "L2/3": {
+        "EXC": 10,
+        "PV": 5,
+        "SST": 0,
+        "VIP": 0
+      },
+      "L4": {
+        "EXC": 20,
+        "PV": 2,
+        "SST": 2,
+        "VIP": 1
+      },
+      "L5": {
+        "EXC": 70,
+        "PV": 11,
+        "SST": 6,
+        "VIP": 1
+      },
+      "L6": {
+        "EXC": 138,
+        "PV": 14,
+        "SST": 7,
+        "VIP": 0
+      }
+    },
+    "ccg_validation": {
+      "full_multimodal": {
+        "n_ccg_verified": 37,
+        "contingency_2x2": {
+          "pred_EXC_ccg_EXC": 21,
+          "pred_EXC_ccg_INH": 9,
+          "pred_INH_ccg_EXC": 2,
+          "pred_INH_ccg_INH": 5
+        },
+        "odds_ratio": 5.833333333333333,
+        "fisher_p_one_sided": 0.05623899516214508,
+        "ccg_counts_by_predicted_class": {
+          "EXC": {
+            "EXC_CCG": 21,
+            "INH_CCG": 9
+          },
+          "PV": {
+            "EXC_CCG": 1,
+            "INH_CCG": 5
+          },
+          "SST": {
+            "EXC_CCG": 1,
+            "INH_CCG": 0
+          }
+        }
+      },
+      "no_depth_multimodal": {
+        "n_ccg_verified": 37,
+        "contingency_2x2": {
+          "pred_EXC_ccg_EXC": 21,
+          "pred_EXC_ccg_INH": 9,
+          "pred_INH_ccg_EXC": 2,
+          "pred_INH_ccg_INH": 5
+        },
+        "odds_ratio": 5.833333333333333,
+        "fisher_p_one_sided": 0.05623899516214508,
+        "ccg_counts_by_predicted_class": {
+          "EXC": {
+            "EXC_CCG": 21,
+            "INH_CCG": 9
+          },
+          "PV": {
+            "EXC_CCG": 1,
+            "INH_CCG": 5
+          },
+          "SST": {
+            "EXC_CCG": 1,
+            "INH_CCG": 0
+          }
+        }
+      },
+      "morphology_depth_only": {
+        "n_ccg_verified": 37,
+        "contingency_2x2": {
+          "pred_EXC_ccg_EXC": 21,
+          "pred_EXC_ccg_INH": 6,
+          "pred_INH_ccg_EXC": 2,
+          "pred_INH_ccg_INH": 8
+        },
+        "odds_ratio": 14.0,
+        "fisher_p_one_sided": 0.002316210734060633,
+        "ccg_counts_by_predicted_class": {
+          "EXC": {
+            "EXC_CCG": 21,
+            "INH_CCG": 6
+          },
+          "PV": {
+            "EXC_CCG": 1,
+            "INH_CCG": 4
+          },
+          "SST": {
+            "EXC_CCG": 1,
+            "INH_CCG": 4
+          }
+        }
+      },
+      "waveform_only_no_depth": {
+        "n_ccg_verified": 37,
+        "contingency_2x2": {
+          "pred_EXC_ccg_EXC": 20,
+          "pred_EXC_ccg_INH": 7,
+          "pred_INH_ccg_EXC": 3,
+          "pred_INH_ccg_INH": 7
+        },
+        "odds_ratio": 6.666666666666667,
+        "fisher_p_one_sided": 0.019765381425395828,
+        "ccg_counts_by_predicted_class": {
+          "EXC": {
+            "EXC_CCG": 20,
+            "INH_CCG": 7
+          },
+          "PV": {
+            "EXC_CCG": 1,
+            "INH_CCG": 5
+          },
+          "SST": {
+            "EXC_CCG": 2,
+            "INH_CCG": 2
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,609 @@
+{
+  "allen_vc": {
+    "total_sessions": 58,
+    "cre_sessions_total": 28,
+    "cre_counts_by_class": {
+      "SST": 12,
+      "PV": 8,
+      "VIP": 8
+    },
+    "unique_cre_specimens": 28,
+    "poc_selected_sessions": [
+      {
+        "id": 797828357,
+        "specimen_id": 776061251,
+        "cre_class": "PV",
+        "session_type": "brain_observatory_1.1",
+        "good_cortical_units": 761,
+        "genotype": "Pvalb-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 773418906,
+        "specimen_id": 757329624,
+        "cre_class": "PV",
+        "session_type": "brain_observatory_1.1",
+        "good_cortical_units": 695,
+        "genotype": "Pvalb-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 721123822,
+        "specimen_id": 707296982,
+        "cre_class": "PV",
+        "session_type": "brain_observatory_1.1",
+        "good_cortical_units": 622,
+        "genotype": "Pvalb-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 760345702,
+        "specimen_id": 739783171,
+        "cre_class": "PV",
+        "session_type": "brain_observatory_1.1",
+        "good_cortical_units": 605,
+        "genotype": "Pvalb-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 746083955,
+        "specimen_id": 726170935,
+        "cre_class": "PV",
+        "session_type": "brain_observatory_1.1",
+        "good_cortical_units": 555,
+        "genotype": "Pvalb-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 829720705,
+        "specimen_id": 811322619,
+        "cre_class": "PV",
+        "session_type": "functional_connectivity",
+        "good_cortical_units": 718,
+        "genotype": "Pvalb-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 840012044,
+        "specimen_id": 820866121,
+        "cre_class": "PV",
+        "session_type": "functional_connectivity",
+        "good_cortical_units": 689,
+        "genotype": "Pvalb-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 839557629,
+        "specimen_id": 821469666,
+        "cre_class": "PV",
+        "session_type": "functional_connectivity",
+        "good_cortical_units": 593,
+        "genotype": "Pvalb-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 760693773,
+        "specimen_id": 738651054,
+        "cre_class": "SST",
+        "session_type": "brain_observatory_1.1",
+        "good_cortical_units": 771,
+        "genotype": "Sst-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 762602078,
+        "specimen_id": 744915204,
+        "cre_class": "SST",
+        "session_type": "brain_observatory_1.1",
+        "good_cortical_units": 720,
+        "genotype": "Sst-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 756029989,
+        "specimen_id": 734865738,
+        "cre_class": "SST",
+        "session_type": "brain_observatory_1.1",
+        "good_cortical_units": 692,
+        "genotype": "Sst-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 715093703,
+        "specimen_id": 699733581,
+        "cre_class": "SST",
+        "session_type": "brain_observatory_1.1",
+        "good_cortical_units": 637,
+        "genotype": "Sst-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 758798717,
+        "specimen_id": 735109609,
+        "cre_class": "SST",
+        "session_type": "brain_observatory_1.1",
+        "good_cortical_units": 466,
+        "genotype": "Sst-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 719161530,
+        "specimen_id": 703279284,
+        "cre_class": "SST",
+        "session_type": "brain_observatory_1.1",
+        "good_cortical_units": 396,
+        "genotype": "Sst-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 794812542,
+        "specimen_id": 774672366,
+        "cre_class": "SST",
+        "session_type": "functional_connectivity",
+        "good_cortical_units": 1012,
+        "genotype": "Sst-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 786091066,
+        "specimen_id": 763884103,
+        "cre_class": "SST",
+        "session_type": "functional_connectivity",
+        "good_cortical_units": 865,
+        "genotype": "Sst-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 831882777,
+        "specimen_id": 803390291,
+        "cre_class": "SST",
+        "session_type": "functional_connectivity",
+        "good_cortical_units": 845,
+        "genotype": "Sst-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 839068429,
+        "specimen_id": 817060751,
+        "cre_class": "SST",
+        "session_type": "functional_connectivity",
+        "good_cortical_units": 841,
+        "genotype": "Sst-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 787025148,
+        "specimen_id": 763236014,
+        "cre_class": "SST",
+        "session_type": "functional_connectivity",
+        "good_cortical_units": 642,
+        "genotype": "Sst-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 789848216,
+        "specimen_id": 763808604,
+        "cre_class": "SST",
+        "session_type": "functional_connectivity",
+        "good_cortical_units": 345,
+        "genotype": "Sst-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 798911424,
+        "specimen_id": 775876828,
+        "cre_class": "VIP",
+        "session_type": "brain_observatory_1.1",
+        "good_cortical_units": 886,
+        "genotype": "Vip-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 755434585,
+        "specimen_id": 730760270,
+        "cre_class": "VIP",
+        "session_type": "brain_observatory_1.1",
+        "good_cortical_units": 794,
+        "genotype": "Vip-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 791319847,
+        "specimen_id": 769360779,
+        "cre_class": "VIP",
+        "session_type": "brain_observatory_1.1",
+        "good_cortical_units": 734,
+        "genotype": "Vip-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 762120172,
+        "specimen_id": 745276236,
+        "cre_class": "VIP",
+        "session_type": "brain_observatory_1.1",
+        "good_cortical_units": 682,
+        "genotype": "Vip-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 751348571,
+        "specimen_id": 732548380,
+        "cre_class": "VIP",
+        "session_type": "brain_observatory_1.1",
+        "good_cortical_units": 628,
+        "genotype": "Vip-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 835479236,
+        "specimen_id": 813701562,
+        "cre_class": "VIP",
+        "session_type": "functional_connectivity",
+        "good_cortical_units": 711,
+        "genotype": "Vip-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 816200189,
+        "specimen_id": 791857608,
+        "cre_class": "VIP",
+        "session_type": "functional_connectivity",
+        "good_cortical_units": 671,
+        "genotype": "Vip-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      },
+      {
+        "id": 819701982,
+        "specimen_id": 795770036,
+        "cre_class": "VIP",
+        "session_type": "functional_connectivity",
+        "good_cortical_units": 516,
+        "genotype": "Vip-IRES-Cre/wt;Ai32(RCL-ChR2(H134R)_EYFP)/wt"
+      }
+    ]
+  },
+  "ibl_autism": {
+    "total_sessions_in_cache": 4388,
+    "total_probe_insertions_with_waveforms": 375,
+    "insertions_by_genotype": {
+      "Fmr1": 111,
+      "WT": 99,
+      "Cntnap2": 90,
+      "Shank3B": 75
+    },
+    "subjects_by_genotype": {
+      "Cntnap2": 16,
+      "Fmr1": 15,
+      "Shank3B": 16,
+      "WT": 15
+    },
+    "wt_visual_insertions_available": 44,
+    "poc_selected_wt_insertions": [
+      {
+        "eid": "06446c29-941f-4dad-9577-e7f9833fcfde",
+        "probe_prefix": "alf/probe01/pykilosort",
+        "subject": "NYU-50",
+        "n_vis_channels": 172,
+        "n_ctx_channels": 172,
+        "ctx_regions": "VISp1,VISp2/3,VISp4,VISp5,VISp6a,VISp6b,VISpl6b"
+      },
+      {
+        "eid": "fb40e050-b446-4419-9bdb-0ea93cacff19",
+        "probe_prefix": "alf/probe01",
+        "subject": "NYU-32",
+        "n_vis_channels": 153,
+        "n_ctx_channels": 153,
+        "ctx_regions": "VISl5,VISl6a,VISl6b,VISp1,VISp2/3,VISp4,VISp5"
+      },
+      {
+        "eid": "354c37f7-1025-46b2-8c95-4fe76bb6b60b",
+        "probe_prefix": "alf/probe01/pykilosort",
+        "subject": "NYU-57",
+        "n_vis_channels": 152,
+        "n_ctx_channels": 152,
+        "ctx_regions": "VISl5,VISl6a,VISl6b,VISp1,VISp2/3,VISp4,VISp5"
+      },
+      {
+        "eid": "cccee322-3163-44bb-9b4b-22083e96e09f",
+        "probe_prefix": "alf/probe01",
+        "subject": "NYU-08",
+        "n_vis_channels": 123,
+        "n_ctx_channels": 123,
+        "ctx_regions": "VISa1,VISa2/3,VISrl2/3,VISrl4,VISrl5,VISrl6a,VISrl6b"
+      },
+      {
+        "eid": "2ed3ef53-aaec-445f-b043-64476d4015ca",
+        "probe_prefix": "alf/probe01",
+        "subject": "NYU-42",
+        "n_vis_channels": 117,
+        "n_ctx_channels": 121,
+        "ctx_regions": "RSPagl1,VISp6a,VISp6b,VISpm1,VISpm2/3,VISpm4,VISpm5,VISpm6a"
+      },
+      {
+        "eid": "a7b8d51e-42f9-4c0c-96eb-52f2836c05fd",
+        "probe_prefix": "alf/probe01",
+        "subject": "NYU-28",
+        "n_vis_channels": 113,
+        "n_ctx_channels": 113,
+        "ctx_regions": "VISp1,VISp2/3,VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "149f3648-2394-4015-851b-7237e55dabd2",
+        "probe_prefix": "alf/probe00",
+        "subject": "NYU-38",
+        "n_vis_channels": 113,
+        "n_ctx_channels": 113,
+        "ctx_regions": "VISp1,VISp2/3,VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "431012c1-caa6-46aa-a417-44b4bc29121f",
+        "probe_prefix": "alf/probe01/pykilosort",
+        "subject": "NYU-57",
+        "n_vis_channels": 112,
+        "n_ctx_channels": 112,
+        "ctx_regions": "VISp5,VISp6a,VISp6b,VISpm1,VISpm2/3,VISpm4,VISpm5"
+      },
+      {
+        "eid": "c9f7374f-6b39-4e6a-b6c7-3e09738061bf",
+        "probe_prefix": "alf/probe01/pykilosort",
+        "subject": "NYU-52",
+        "n_vis_channels": 110,
+        "n_ctx_channels": 110,
+        "ctx_regions": "VISp2/3,VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "4c3542e6-295c-4aa7-a5a9-efe8b89191d7",
+        "probe_prefix": "alf/probe01",
+        "subject": "NYU-43",
+        "n_vis_channels": 109,
+        "n_ctx_channels": 109,
+        "ctx_regions": "VISp1,VISp2/3,VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "917dae01-b697-4fd4-a444-70bfa0cb241d",
+        "probe_prefix": "alf/probe00",
+        "subject": "NYU-32",
+        "n_vis_channels": 107,
+        "n_ctx_channels": 107,
+        "ctx_regions": "VISp1,VISp2/3,VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "e48e0f9b-1b5a-4c30-a6a0-bf026a2bfbde",
+        "probe_prefix": "alf/probe00",
+        "subject": "NYU-43",
+        "n_vis_channels": 107,
+        "n_ctx_channels": 107,
+        "ctx_regions": "VISp1,VISp2/3,VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "62d0ad31-e748-4407-a391-1d964efde2ca",
+        "probe_prefix": "alf/probe00",
+        "subject": "NYU-31",
+        "n_vis_channels": 101,
+        "n_ctx_channels": 101,
+        "ctx_regions": "VISp1,VISp2/3,VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "917dae01-b697-4fd4-a444-70bfa0cb241d",
+        "probe_prefix": "alf/probe01",
+        "subject": "NYU-32",
+        "n_vis_channels": 101,
+        "n_ctx_channels": 101,
+        "ctx_regions": "VISa1,VISa2/3,VISa4,VISa5,VISa6a,VISa6b"
+      },
+      {
+        "eid": "2ad22504-9636-42ae-b4d9-76cfdb86ad52",
+        "probe_prefix": "alf/probe01",
+        "subject": "NYU-41",
+        "n_vis_channels": 101,
+        "n_ctx_channels": 101,
+        "ctx_regions": "VISp2/3,VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "ea880263-3ab4-4521-9e75-c715f7a36d73",
+        "probe_prefix": "alf/probe01",
+        "subject": "NYU-43",
+        "n_vis_channels": 101,
+        "n_ctx_channels": 101,
+        "ctx_regions": "VISa2/3,VISa4,VISa5,VISa6a,VISa6b,VISam1,VISam2/3"
+      },
+      {
+        "eid": "a372fd6a-1964-403a-b160-6498e0eccd16",
+        "probe_prefix": "alf/probe00",
+        "subject": "NYU-44",
+        "n_vis_channels": 101,
+        "n_ctx_channels": 101,
+        "ctx_regions": "VISp1,VISp2/3,VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "c7972c13-7e45-4892-ba1b-f0abf0c94070",
+        "probe_prefix": "alf/probe00/pykilosort",
+        "subject": "NYU-50",
+        "n_vis_channels": 98,
+        "n_ctx_channels": 98,
+        "ctx_regions": "VISp1,VISp2/3,VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "2573a6a3-deea-40e2-a2de-45d4c4ccb628",
+        "probe_prefix": "alf/probe00",
+        "subject": "NYU-28",
+        "n_vis_channels": 95,
+        "n_ctx_channels": 95,
+        "ctx_regions": "VISp1,VISp2/3,VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "06446c29-941f-4dad-9577-e7f9833fcfde",
+        "probe_prefix": "alf/probe00/pykilosort",
+        "subject": "NYU-50",
+        "n_vis_channels": 94,
+        "n_ctx_channels": 94,
+        "ctx_regions": "VISpm1,VISpm2/3,VISpm4,VISpm5,VISpm6a,VISpm6b"
+      },
+      {
+        "eid": "7a2734eb-90bb-4bf6-8292-05efede0ea4d",
+        "probe_prefix": "alf/probe01",
+        "subject": "NYU-28",
+        "n_vis_channels": 90,
+        "n_ctx_channels": 90,
+        "ctx_regions": "VISa1,VISa2/3,VISa4,VISa5,VISa6a,VISa6b"
+      },
+      {
+        "eid": "62d0ad31-e748-4407-a391-1d964efde2ca",
+        "probe_prefix": "alf/probe01",
+        "subject": "NYU-31",
+        "n_vis_channels": 90,
+        "n_ctx_channels": 90,
+        "ctx_regions": "VISa1,VISa2/3,VISa4,VISa5,VISa6a,VISa6b"
+      },
+      {
+        "eid": "b9055d59-8c6c-42b8-b261-19bd3cb8c426",
+        "probe_prefix": "alf/probe00",
+        "subject": "NYU-44",
+        "n_vis_channels": 90,
+        "n_ctx_channels": 90,
+        "ctx_regions": "VISam1,VISam2/3,VISam4,VISam5,VISam6a,VISam6b"
+      },
+      {
+        "eid": "2ad22504-9636-42ae-b4d9-76cfdb86ad52",
+        "probe_prefix": "alf/probe00",
+        "subject": "NYU-41",
+        "n_vis_channels": 89,
+        "n_ctx_channels": 89,
+        "ctx_regions": "VISam1,VISam2/3,VISam4,VISam5,VISam6a,VISam6b"
+      },
+      {
+        "eid": "ba361889-4c6c-4917-a6e4-fdfab243f2eb",
+        "probe_prefix": "alf/probe00/pykilosort",
+        "subject": "NYU-52",
+        "n_vis_channels": 88,
+        "n_ctx_channels": 100,
+        "ctx_regions": "RSPagl6a,RSPd6a,VISp1,VISp2/3,VISp4,VISp5,VISp6a"
+      },
+      {
+        "eid": "b9055d59-8c6c-42b8-b261-19bd3cb8c426",
+        "probe_prefix": "alf/probe01",
+        "subject": "NYU-44",
+        "n_vis_channels": 87,
+        "n_ctx_channels": 87,
+        "ctx_regions": "VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "7c5537bb-1f49-40e8-b7f3-a0aef3897a07",
+        "probe_prefix": "alf/probe01",
+        "subject": "NYU-38",
+        "n_vis_channels": 78,
+        "n_ctx_channels": 78,
+        "ctx_regions": "VISam2/3,VISam4,VISam5,VISam6a,VISam6b"
+      },
+      {
+        "eid": "4c3542e6-295c-4aa7-a5a9-efe8b89191d7",
+        "probe_prefix": "alf/probe00",
+        "subject": "NYU-43",
+        "n_vis_channels": 76,
+        "n_ctx_channels": 76,
+        "ctx_regions": "VISam2/3,VISam4,VISam5,VISam6a,VISam6b"
+      },
+      {
+        "eid": "91cc517d-628d-402f-a8a4-6bd239b97b36",
+        "probe_prefix": "alf/probe01/pykilosort",
+        "subject": "NYU-58",
+        "n_vis_channels": 76,
+        "n_ctx_channels": 76,
+        "ctx_regions": "VISp1,VISp2/3,VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "7fe33e9a-a9d1-4357-99d2-3eb067c1db86",
+        "probe_prefix": "alf/probe01/pykilosort",
+        "subject": "NYU-50",
+        "n_vis_channels": 74,
+        "n_ctx_channels": 74,
+        "ctx_regions": "VISp2/3,VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "a7b8d51e-42f9-4c0c-96eb-52f2836c05fd",
+        "probe_prefix": "alf/probe00",
+        "subject": "NYU-28",
+        "n_vis_channels": 70,
+        "n_ctx_channels": 70,
+        "ctx_regions": "VISa2/3,VISa4,VISa5,VISa6a,VISa6b"
+      },
+      {
+        "eid": "3c1ac3fc-b81f-4109-90a9-5e305fb48a1b",
+        "probe_prefix": "alf/probe01",
+        "subject": "NYU-44",
+        "n_vis_channels": 70,
+        "n_ctx_channels": 70,
+        "ctx_regions": "VISa5,VISa6a,VISa6b,VISam2/3,VISam4,VISam5"
+      },
+      {
+        "eid": "354c37f7-1025-46b2-8c95-4fe76bb6b60b",
+        "probe_prefix": "alf/probe00/pykilosort",
+        "subject": "NYU-57",
+        "n_vis_channels": 70,
+        "n_ctx_channels": 70,
+        "ctx_regions": "VISpm2/3,VISpm4,VISpm5,VISpm6a,VISpm6b"
+      },
+      {
+        "eid": "fee6dd62-01d9-42d2-bcc1-5a7e27244edc",
+        "probe_prefix": "alf/probe00/pykilosort",
+        "subject": "NYU-08",
+        "n_vis_channels": 64,
+        "n_ctx_channels": 64,
+        "ctx_regions": "VISrl2/3,VISrl4,VISrl5,VISrl6a,VISrl6b"
+      },
+      {
+        "eid": "67b1d2b6-eba8-4492-a766-ce6791538242",
+        "probe_prefix": "alf/probe01/pykilosort",
+        "subject": "NYU-32",
+        "n_vis_channels": 52,
+        "n_ctx_channels": 52,
+        "ctx_regions": "VISp2/3,VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "0f056fb2-239f-491f-bfbb-52a5384a5e8f",
+        "probe_prefix": "alf/probe01",
+        "subject": "NYU-41",
+        "n_vis_channels": 52,
+        "n_ctx_channels": 52,
+        "ctx_regions": "VISp6a,VISp6b,VISpm4,VISpm5,VISpm6a"
+      },
+      {
+        "eid": "48d85702-d05a-4220-bb05-3199331c453b",
+        "probe_prefix": "alf/probe00",
+        "subject": "NYU-41",
+        "n_vis_channels": 50,
+        "n_ctx_channels": 50,
+        "ctx_regions": "VISp2/3,VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "67b1d2b6-eba8-4492-a766-ce6791538242",
+        "probe_prefix": "alf/probe00/pykilosort",
+        "subject": "NYU-32",
+        "n_vis_channels": 46,
+        "n_ctx_channels": 46,
+        "ctx_regions": "VISam1,VISam2/3,VISam4,VISam5,VISam6a,VISam6b"
+      },
+      {
+        "eid": "3dad6235-17ae-4eb3-bcb8-8fb6f69876e0",
+        "probe_prefix": "alf/probe00/pykilosort",
+        "subject": "NYU-49",
+        "n_vis_channels": 46,
+        "n_ctx_channels": 46,
+        "ctx_regions": "VISam1,VISam2/3,VISam4,VISam5,VISam6a,VISam6b"
+      },
+      {
+        "eid": "3dad6235-17ae-4eb3-bcb8-8fb6f69876e0",
+        "probe_prefix": "alf/probe01/pykilosort",
+        "subject": "NYU-49",
+        "n_vis_channels": 44,
+        "n_ctx_channels": 44,
+        "ctx_regions": "VISp4,VISp5,VISp6a,VISp6b"
+      },
+      {
+        "eid": "03b83d58-23d9-467e-bac1-e12ab34683c0",
+        "probe_prefix": "alf/probe01/pykilosort",
+        "subject": "NYU-49",
+        "n_vis_channels": 36,
+        "n_ctx_channels": 36,
+        "ctx_regions": "VISa5,VISa6a,VISa6b,VISam2/3,VISam4,VISam5"
+      },
+      {
+        "eid": "22bb2f57-c4d6-4867-9248-15857e14e453",
+        "probe_prefix": "alf/probe01/pykilosort",
+        "subject": "NYU-52",
+        "n_vis_channels": 32,
+        "n_ctx_channels": 32,
+        "ctx_regions": "VISpm5,VISpm6a,VISpm6b"
+      },
+      {
+        "eid": "cccee322-3163-44bb-9b4b-22083e96e09f",
+        "probe_prefix": "alf/probe00",
+        "subject": "NYU-08",
+        "n_vis_channels": 23,
+        "n_ctx_channels": 89,
+        "ctx_regions": "SSp-tr2/3,SSp-tr4,SSp-tr5,SSp-tr6a,SSp-tr6b,VISa2/3"
+      },
+      {
+        "eid": "79afa7ac-84ce-4bba-80a3-c83eb623d597",
+        "probe_prefix": "alf/probe01/pykilosort",
+        "subject": "NYU-56",
+        "n_vis_channels": 10,
+        "n_ctx_channels": 10,
+        "ctx_regions": "VISp6a,VISp6b"
+      }
+    ]
+  }
+}

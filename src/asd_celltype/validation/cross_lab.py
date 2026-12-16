@@ -1,4 +1,4 @@
-"""Cross-lab WT validation: proportions, laminar depth profiles, and independent IBL CCGs."""
+"""Cross-lab WT validation: proportions, CCF-anchored laminar depth, and IBL CCGs."""
 
 from __future__ import annotations
 
@@ -16,21 +16,29 @@ from scipy.stats import fisher_exact
 
 from asd_celltype.models.baseline_lgbm import (
     CLASSES,
-    apply_bayes_priors,
     normalized_entropy,
 )
 
+CROSS_LAB_MODELS = [
+    ("full", "full_multimodal", "Full Multimodal"),
+    ("nodepth", "no_depth_multimodal", "No-Depth Multimodal"),
+    ("morph", "morphology_depth_only", "Morph+Depth Only"),
+    ("wfonly", "waveform_only_no_depth", "Waveform Only (No Depth)"),
+]
+
 
 def _plot_confusion_matrices(
-    res_full: dict[str, Any],
-    res_morph: dict[str, Any],
+    models: dict[str, dict[str, Any]],
     out_path: Path,
 ) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(11, 4.5), dpi=150)
-    for ax, title, res in [
-        (axes[0], f"Full Multimodal (LOMO macro-F1={res_full['macro_f1']:.2f})", res_full),
-        (axes[1], f"Morphology + Depth Only (macro-F1={res_morph['macro_f1']:.2f})", res_morph),
-    ]:
+    panels = [
+        ("Full Multimodal", models["full_multimodal"]),
+        ("No-Depth Multimodal", models["no_depth_multimodal"]),
+        ("Morph+Depth Only", models["morphology_depth_only"]),
+        ("Waveform Only (No Depth)", models["waveform_only_no_depth"]),
+    ]
+    fig, axes = plt.subplots(2, 2, figsize=(11, 9), dpi=150)
+    for ax, (title, res) in zip(axes.ravel(), panels):
         cm = np.asarray(res["confusion_matrix"], dtype=float)
         cm_norm = cm / np.maximum(cm.sum(axis=1, keepdims=True), 1.0)
         annot = np.empty_like(cm, dtype=object)
@@ -50,7 +58,10 @@ def _plot_confusion_matrices(
         )
         ax.set_xlabel("Predicted")
         ax.set_ylabel("Ground Truth")
-        ax.set_title(title, fontsize=10)
+        ax.set_title(
+            f"{title}\n(4c mF1={res['macro_f1']:.2f}, 3c IN bal={res['interneuron_3class_bal_acc']:.2f})",
+            fontsize=9.5,
+        )
     plt.tight_layout()
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
@@ -61,18 +72,19 @@ def _plot_laminar_profiles(
     df_ibl: pd.DataFrame,
     out_path: Path,
 ) -> None:
-    fig, axes = plt.subplots(1, 3, figsize=(14, 4.3), dpi=150, sharex=True, sharey=True)
+    fig, axes = plt.subplots(1, 4, figsize=(17, 4.3), dpi=150, sharex=True, sharey=True)
     palette = {"EXC": "#377eb8", "PV": "#e41a1c", "SST": "#4daf4a", "VIP": "#984ea3"}
 
     panels = [
         (axes[0], "Allen Ground Truth", df_allen_labeled, "ground_truth_label"),
         (axes[1], "IBL WT (Full Multimodal)", df_ibl, "pred_full_bal"),
-        (axes[2], "IBL WT (Morph+Depth Only)", df_ibl, "pred_morph_bal"),
+        (axes[2], "IBL WT (No-Depth Multimodal)", df_ibl, "pred_nodepth_bal"),
+        (axes[3], "IBL WT (Morph+Depth Only)", df_ibl, "pred_morph_bal"),
     ]
     for ax, title, df_sub, col in panels:
         for cls in CLASSES:
             vals = df_sub.loc[df_sub[col] == cls, "normalized_cortical_depth"].dropna()
-            if len(vals) >= 3:
+            if len(vals) >= 4:
                 sns.kdeplot(
                     vals,
                     ax=ax,
@@ -82,9 +94,15 @@ def _plot_laminar_profiles(
                     clip=(0.0, 1.0),
                 )
             elif len(vals) > 0:
-                ax.scatter(vals, np.zeros(len(vals)) + 0.1, color=palette[cls], label=f"{cls} (n={len(vals)})")
+                ax.scatter(
+                    vals,
+                    np.zeros(len(vals)) + 0.15,
+                    color=palette[cls],
+                    label=f"{cls} (n={len(vals)})",
+                    zorder=5,
+                )
         ax.set_xlim(0.0, 1.0)
-        ax.set_xlabel("Normalized Cortical Depth (0=Pia, 1=WM)")
+        ax.set_xlabel("CCF-Anchored Cortical Depth (0=Pia, 1=WM)")
         ax.set_title(title, fontsize=10)
         ax.legend(fontsize=8)
     axes[0].set_ylabel("Density")
@@ -97,15 +115,15 @@ def _ccg_enrichment_check(df_ibl: pd.DataFrame, pred_col: str) -> dict[str, Any]
     """Check whether predicted EXC vs INH units enrich for EXC_CCG peaks vs INH_CCG troughs."""
     sub = df_ibl[df_ibl["ccg_label"].isin(["EXC_CCG", "INH_CCG"])].copy()
     if sub.empty:
-        return {"n_ccg_verified": 0, "fisher_p": None, "odds_ratio": None}
+        return {"n_ccg_verified": 0, "fisher_p_one_sided": None, "odds_ratio": None}
 
     is_pred_exc = sub[pred_col] == "EXC"
     is_ccg_exc = sub["ccg_label"] == "EXC_CCG"
 
-    a = int(np.sum(is_pred_exc & is_ccg_exc))       # Pred EXC & CCG EXC
-    b = int(np.sum(is_pred_exc & (~is_ccg_exc)))    # Pred EXC & CCG INH
-    c = int(np.sum((~is_pred_exc) & is_ccg_exc))    # Pred INH & CCG EXC
-    d = int(np.sum((~is_pred_exc) & (~is_ccg_exc))) # Pred INH & CCG INH
+    a = int(np.sum(is_pred_exc & is_ccg_exc))
+    b = int(np.sum(is_pred_exc & (~is_ccg_exc)))
+    c = int(np.sum((~is_pred_exc) & is_ccg_exc))
+    d = int(np.sum((~is_pred_exc) & (~is_ccg_exc)))
 
     odds, p_val = fisher_exact([[a, b], [c, d]], alternative="greater")
     by_pred = (
@@ -129,15 +147,19 @@ def _ccg_enrichment_check(df_ibl: pd.DataFrame, pred_col: str) -> dict[str, Any]
 
 
 def _plot_ibl_ccg_validation(
-    ccg_full: dict[str, Any],
-    ccg_morph: dict[str, Any],
+    ccg_results: dict[str, dict[str, Any]],
     out_path: Path,
 ) -> None:
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.2), dpi=150, sharey=True)
-    for ax, title, res in [
-        (axes[0], f"Full Multimodal (p={ccg_full.get('fisher_p_one_sided', 1.0):.2e})", ccg_full),
-        (axes[1], f"Morph+Depth Only (p={ccg_morph.get('fisher_p_one_sided', 1.0):.2e})", ccg_morph),
-    ]:
+    fig, axes = plt.subplots(1, 4, figsize=(16, 4.2), dpi=150, sharey=True)
+    panels = [
+        (axes[0], "Full Multimodal", ccg_results["full"]),
+        (axes[1], "No-Depth Multimodal", ccg_results["nodepth"]),
+        (axes[2], "Morph+Depth Only", ccg_results["morph"]),
+        (axes[3], "Waveform Only (No Depth)", ccg_results["wfonly"]),
+    ]
+    for ax, label, res in panels:
+        p_val = res.get("fisher_p_one_sided")
+        p_str = f"{p_val:.2e}" if p_val is not None else "n/a"
         counts = res.get("ccg_counts_by_predicted_class", {})
         rows = []
         for cls in CLASSES:
@@ -161,9 +183,9 @@ def _plot_ibl_ccg_validation(
             rot=0,
         )
         ax.set_ylim(0.0, 1.05)
-        ax.set_ylabel("Fraction of CCG-verified units")
-        ax.set_title(title, fontsize=10)
+        ax.set_title(f"{label}\n(Fisher p={p_str})", fontsize=9.5)
         ax.legend(loc="upper right", fontsize=8)
+    axes[0].set_ylabel("Fraction of CCG-verified units")
     plt.tight_layout()
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
@@ -173,71 +195,63 @@ def run_cross_lab_validation(
     cfg: dict[str, Any],
     train_artifacts: dict[str, Any],
 ) -> Path:
-    """Apply Allen-trained models to IBL WT units and evaluate all 3 cross-lab checks."""
+    """Apply all 4 Allen-trained cross-lab models to IBL WT units (no Allen EM prior weights)."""
     derived_dir = Path(cfg["paths"]["derived_dir"])
     reports_dir = Path(cfg["paths"]["reports_dir"])
     reports_dir.mkdir(parents=True, exist_ok=True)
 
-    ibl_path = derived_dir / "ibl_wt_poc_features.parquet"
+    ibl_fname = cfg["paths"].get("ibl_features_file", "ibl_wt_poc_features.parquet")
+    ibl_path = derived_dir / ibl_fname
     df_ibl_all = pd.read_parquet(ibl_path)
     n_ibl_total = len(df_ibl_all)
     df_ibl = df_ibl_all[df_ibl_all["wf_is_positive_spike"] == 0.0].copy().reset_index(drop=True)
     n_ibl_pos = n_ibl_total - len(df_ibl)
 
-    cal_weights_map = train_artifacts["calibration_weights"]
     models = train_artifacts["models"]
-
-    for tag, model_key in [("full", "full_multimodal"), ("morph", "morphology_depth_only")]:
+    for tag, model_key, _label in CROSS_LAB_MODELS:
         m_info = models[model_key]
         clf = m_info["final_model"]
         feats = m_info["feature_cols"]
-        w_cal = cal_weights_map[model_key]
         p_bal = clf.predict_proba(df_ibl[feats])
-        p_cal = apply_bayes_priors(p_bal, w_cal)
-        ent = normalized_entropy(p_cal)
+        ent = normalized_entropy(p_bal)
         df_ibl[f"pred_{tag}_bal"] = [CLASSES[i] for i in np.argmax(p_bal, axis=1)]
-        df_ibl[f"pred_{tag}_cal"] = [CLASSES[i] for i in np.argmax(p_cal, axis=1)]
         df_ibl[f"entropy_{tag}"] = ent
-        df_ibl[f"maxprob_{tag}_cal"] = np.max(p_cal, axis=1)
+        df_ibl[f"maxprob_{tag}_bal"] = np.max(p_bal, axis=1)
         for ci, cls in enumerate(CLASSES):
-            df_ibl[f"prob_{tag}_cal_{cls}"] = p_cal[:, ci]
+            df_ibl[f"prob_{tag}_bal_{cls}"] = p_bal[:, ci]
 
-    # Save IBL predictions table for inspection
-    df_ibl.to_parquet(derived_dir / "ibl_wt_poc_predictions.parquet", index=False)
+    pred_fname = ibl_fname.replace("_features.parquet", "_predictions.parquet")
+    df_ibl.to_parquet(derived_dir / pred_fname, index=False)
 
-    # Check 1: Proportions (all cortex & visual cortex subset)
     df_vis = df_ibl[df_ibl["is_visual_cortex"] == True]
-    agreement_cal = float(np.mean(df_ibl["pred_full_cal"] == df_ibl["pred_morph_cal"]))
-    agreement_bal = float(np.mean(df_ibl["pred_full_bal"] == df_ibl["pred_morph_bal"]))
-
-    proportions = {
-        "all_cortex": {
-            "n_units": int(len(df_ibl)),
-            "full_prior_cal": df_ibl["pred_full_cal"].value_counts(normalize=True).to_dict(),
-            "morph_prior_cal": df_ibl["pred_morph_cal"].value_counts(normalize=True).to_dict(),
-            "full_balanced_raw": df_ibl["pred_full_bal"].value_counts(normalize=True).to_dict(),
-            "morph_balanced_raw": df_ibl["pred_morph_bal"].value_counts(normalize=True).to_dict(),
+    proportions: dict[str, Any] = {
+        "all_cortex": {"n_units": int(len(df_ibl))},
+        "visual_cortex_only": {"n_units": int(len(df_vis))},
+        "agreements": {
+            "full_vs_morph": float(np.mean(df_ibl["pred_full_bal"] == df_ibl["pred_morph_bal"])),
+            "full_vs_nodepth": float(np.mean(df_ibl["pred_full_bal"] == df_ibl["pred_nodepth_bal"])),
+            "full_vs_wfonly": float(np.mean(df_ibl["pred_full_bal"] == df_ibl["pred_wfonly_bal"])),
+            "nodepth_vs_wfonly": float(np.mean(df_ibl["pred_nodepth_bal"] == df_ibl["pred_wfonly_bal"])),
         },
-        "visual_cortex_only": {
-            "n_units": int(len(df_vis)),
-            "full_prior_cal": df_vis["pred_full_cal"].value_counts(normalize=True).to_dict()
-            if not df_vis.empty
-            else {},
-            "morph_prior_cal": df_vis["pred_morph_cal"].value_counts(normalize=True).to_dict()
-            if not df_vis.empty
-            else {},
-        },
-        "full_vs_morph_agreement_cal": agreement_cal,
-        "full_vs_morph_agreement_bal": agreement_bal,
     }
+    for tag, model_key, _label in CROSS_LAB_MODELS:
+        proportions["all_cortex"][model_key] = (
+            df_ibl[f"pred_{tag}_bal"].value_counts(normalize=True).to_dict()
+        )
+        proportions["visual_cortex_only"][model_key] = (
+            df_vis[f"pred_{tag}_bal"].value_counts(normalize=True).to_dict()
+            if not df_vis.empty
+            else {}
+        )
 
-    # Check 2: Laminar depth summaries
+    # Laminar depth summaries + IBL layer distribution
     depth_summary: dict[str, Any] = {}
     for label, sub, col in [
         ("allen_ground_truth", train_artifacts["df_labeled"], "ground_truth_label"),
-        ("ibl_wt_full_bal", df_ibl, "pred_full_bal"),
-        ("ibl_wt_morph_bal", df_ibl, "pred_morph_bal"),
-        ("ibl_wt_full_cal", df_ibl, "pred_full_cal"),
+        ("ibl_wt_full", df_ibl, "pred_full_bal"),
+        ("ibl_wt_nodepth", df_ibl, "pred_nodepth_bal"),
+        ("ibl_wt_morph", df_ibl, "pred_morph_bal"),
+        ("ibl_wt_wfonly", df_ibl, "pred_wfonly_bal"),
     ]:
         depth_summary[label] = {
             cls: {
@@ -252,32 +266,26 @@ def run_cross_lab_validation(
             for cls in CLASSES
         }
 
-    # Check 3: Independent CCG confirmation inside IBL WT
-    ccg_full_bal = _ccg_enrichment_check(df_ibl, "pred_full_bal")
-    ccg_morph_bal = _ccg_enrichment_check(df_ibl, "pred_morph_bal")
-    ccg_full_cal = _ccg_enrichment_check(df_ibl, "pred_full_cal")
-
-    # Generate plots
-    _plot_confusion_matrices(
-        models["full_multimodal"],
-        models["morphology_depth_only"],
-        reports_dir / "confusion_matrices.png",
-    )
-    _plot_laminar_profiles(
-        train_artifacts["df_labeled"],
-        df_ibl,
-        reports_dir / "laminar_profiles.png",
-    )
-    _plot_ibl_ccg_validation(
-        ccg_full_bal,
-        ccg_morph_bal,
-        reports_dir / "ibl_ccg_validation.png",
+    ibl_layer_breakdown = (
+        df_ibl.groupby("layer")["pred_full_bal"]
+        .value_counts()
+        .unstack(fill_value=0)
+        .to_dict(orient="index")
     )
 
-    # Assemble lightweight JSON metrics
+    # Independent CCG confirmation inside IBL WT
+    ccg_results: dict[str, dict[str, Any]] = {}
+    for tag, _model_key, _label in CROSS_LAB_MODELS:
+        ccg_results[tag] = _ccg_enrichment_check(df_ibl, f"pred_{tag}_bal")
+
+    _plot_confusion_matrices(models, reports_dir / "confusion_matrices.png")
+    _plot_laminar_profiles(train_artifacts["df_labeled"], df_ibl, reports_dir / "laminar_profiles.png")
+    _plot_ibl_ccg_validation(ccg_results, reports_dir / "ibl_ccg_validation.png")
+
     def _serialize_model_res(res: dict[str, Any]) -> dict[str, Any]:
         return {
-            "n_features": len(res["feature_cols"]),
+            "n_raw_features": len(res["feature_cols"]),
+            "n_transformed_features": res["n_transformed_features"],
             "macro_f1": res["macro_f1"],
             "balanced_accuracy": res["balanced_accuracy"],
             "pv_vs_exc_f1": res["pv_vs_exc_f1"],
@@ -304,7 +312,9 @@ def run_cross_lab_validation(
         "allen_lomo_cv": {
             "classes": CLASSES,
             "full_multimodal": _serialize_model_res(models["full_multimodal"]),
+            "no_depth_multimodal": _serialize_model_res(models["no_depth_multimodal"]),
             "morphology_depth_only": _serialize_model_res(models["morphology_depth_only"]),
+            "waveform_only_no_depth": _serialize_model_res(models["waveform_only_no_depth"]),
             "unfiltered_multimodal": _serialize_model_res(models["unfiltered_multimodal"]),
         },
         "go_nogo": train_artifacts["go_nogo"],
@@ -312,12 +322,13 @@ def run_cross_lab_validation(
             "n_total_good_cortical": int(n_ibl_total),
             "n_positive_spikes_dropped": int(n_ibl_pos),
             "n_negative_spike_units": int(len(df_ibl)),
+            "n_insertions": int(df_ibl["eid"].nunique()) if not df_ibl.empty else 0,
+            "n_subjects": int(df_ibl["subject"].nunique()) if not df_ibl.empty else 0,
             "proportions": proportions,
             "laminar_depths": depth_summary,
+            "ibl_layer_breakdown": ibl_layer_breakdown,
             "ccg_validation": {
-                "full_balanced_raw": ccg_full_bal,
-                "morph_balanced_raw": ccg_morph_bal,
-                "full_prior_cal": ccg_full_cal,
+                model_key: ccg_results[tag] for tag, model_key, _label in CROSS_LAB_MODELS
             },
         },
     }
@@ -325,7 +336,9 @@ def run_cross_lab_validation(
     metrics_path = reports_dir / "metrics.json"
     metrics_path.write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     print(f"Saved cross-lab metrics and plots to {reports_dir}")
-    print("IBL WT full_balanced_raw proportions:", proportions["all_cortex"]["full_balanced_raw"])
-    print("IBL WT full_prior_cal proportions:", proportions["all_cortex"]["full_prior_cal"])
-    print("IBL WT CCG validation (full_bal):", ccg_full_bal.get("contingency_2x2"), "p=", ccg_full_bal.get("fisher_p_one_sided"))
+    print("IBL WT full_multimodal proportions:", proportions["all_cortex"]["full_multimodal"])
+    print("IBL WT no_depth_multimodal proportions:", proportions["all_cortex"]["no_depth_multimodal"])
+    for tag, model_key, _label in CROSS_LAB_MODELS:
+        c = ccg_results[tag]
+        print(f"IBL WT CCG ({model_key}): {c.get('contingency_2x2')} p={c.get('fisher_p_one_sided')}")
     return metrics_path

@@ -1,4 +1,4 @@
-"""Leave-One-Mouse-Out ensemble classifiers (LGBM + ExtraTrees) and calibration."""
+"""Leave-One-Mouse-Out ensemble classifiers (LGBM + ExtraTrees) with in-fold ACG PCA."""
 
 from __future__ import annotations
 
@@ -8,6 +8,8 @@ from typing import Any
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.decomposition import PCA
 from sklearn.ensemble import ExtraTreesClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.metrics import (
@@ -19,13 +21,13 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 from sklearn.model_selection import LeaveOneGroupOut
-from sklearn.pipeline import make_pipeline
+from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 CLASSES = ["EXC", "PV", "SST", "VIP"]
 CLASS_TO_IDX = {c: i for i, c in enumerate(CLASSES)}
 
-# Lab-invariant 1D/2D morphology + depth features (drops lab-specific raw amplitude & noisy velocities)
-MORPH_DEPTH_FEATURES = [
+WAVEFORM_ONLY_FEATURES = [
     "wf_duration_ms",
     "wf_halfwidth_ms",
     "wf_pt_ratio",
@@ -35,10 +37,11 @@ MORPH_DEPTH_FEATURES = [
     "wf_recovery_slope",
     "wf_trough_2nd_deriv",
     "spatial_spread_um",
-    "normalized_cortical_depth",
 ]
 
-TEMPORAL_FEATURES = [
+MORPH_DEPTH_FEATURES = WAVEFORM_ONLY_FEATURES + ["normalized_cortical_depth"]
+
+TEMPORAL_SUMMARY_FEATURES = [
     "log10_firing_rate",
     "isi_median_ms",
     "isi_iqr_ms",
@@ -49,9 +52,14 @@ TEMPORAL_FEATURES = [
     "refractory_period_ms",
     "acg_burst_ratio",
     "acg_rebound_ms",
-] + [f"acg1d_{k:02d}" for k in range(0, 40, 2)]
+]
+
+ACG1D_SUBSAMPLE_FEATURES = [f"acg1d_{k:02d}" for k in range(0, 40, 2)]
+
+TEMPORAL_FEATURES = TEMPORAL_SUMMARY_FEATURES + ACG1D_SUBSAMPLE_FEATURES
 
 FULL_MULTIMODAL_FEATURES = MORPH_DEPTH_FEATURES + TEMPORAL_FEATURES
+NO_DEPTH_MULTIMODAL_FEATURES = WAVEFORM_ONLY_FEATURES + TEMPORAL_FEATURES
 
 UNFILTERED_MULTIMODAL_FEATURES = [
     "wf_raw_duration_ms",
@@ -68,12 +76,50 @@ UNFILTERED_MULTIMODAL_FEATURES = [
 
 
 class EnsembleClassifier:
-    """Balanced 50/50 ensemble of LightGBM and ExtraTrees."""
+    """Balanced 50/50 ensemble of LightGBM and ExtraTrees with optional in-fold ACG PCA."""
 
-    def __init__(self, cfg_model: dict[str, Any], n_classes: int = len(CLASSES)) -> None:
+    def __init__(
+        self,
+        cfg_model: dict[str, Any],
+        feature_cols: list[str],
+        n_classes: int = len(CLASSES),
+        acg_pca_components: int = 6,
+    ) -> None:
         self.cfg_model = cfg_model
+        self.feature_cols = list(feature_cols)
         self.n_classes = n_classes
+        self.acg_pca_components = acg_pca_components
         seed = int(cfg_model.get("random_state", 42))
+
+        self.acg_cols = [c for c in self.feature_cols if c.startswith("acg1d_")]
+        self.direct_cols = [c for c in self.feature_cols if not c.startswith("acg1d_")]
+
+        if self.acg_cols and acg_pca_components > 0:
+            n_comp = min(acg_pca_components, len(self.acg_cols))
+            acg_pipe = Pipeline(
+                [
+                    ("imp", SimpleImputer(strategy="median")),
+                    ("scale", StandardScaler()),
+                    ("pca", PCA(n_components=n_comp, random_state=seed)),
+                ]
+            )
+            self.preprocessor: ColumnTransformer | None = ColumnTransformer(
+                transformers=[
+                    ("direct", SimpleImputer(strategy="median"), self.direct_cols),
+                    ("acg_pca", acg_pipe, self.acg_cols),
+                ],
+                remainder="drop",
+            )
+            self.transformed_names = self.direct_cols + [f"acg_pc{i}" for i in range(n_comp)]
+        else:
+            self.preprocessor = ColumnTransformer(
+                transformers=[
+                    ("direct", SimpleImputer(strategy="median"), self.feature_cols),
+                ],
+                remainder="drop",
+            )
+            self.transformed_names = list(self.feature_cols)
+
         self.lgbm = lgb.LGBMClassifier(
             objective="multiclass" if n_classes > 2 else "binary",
             num_class=n_classes if n_classes > 2 else 1,
@@ -92,25 +138,32 @@ class EnsembleClassifier:
             n_jobs=2,
             verbose=-1,
         )
-        self.et = make_pipeline(
-            SimpleImputer(strategy="median"),
-            ExtraTreesClassifier(
-                n_estimators=300,
-                max_depth=8,
-                min_samples_leaf=3,
-                class_weight="balanced",
-                random_state=seed,
-                n_jobs=2,
-            ),
+        self.et = ExtraTreesClassifier(
+            n_estimators=300,
+            max_depth=8,
+            min_samples_leaf=3,
+            class_weight="balanced",
+            random_state=seed,
+            n_jobs=2,
         )
 
+    def _transform(self, X: pd.DataFrame, fit: bool = False) -> pd.DataFrame:
+        arr = (
+            self.preprocessor.fit_transform(X[self.feature_cols])
+            if fit
+            else self.preprocessor.transform(X[self.feature_cols])
+        )
+        return pd.DataFrame(arr, columns=self.transformed_names, index=X.index)
+
     def fit(self, X: pd.DataFrame, y: np.ndarray) -> "EnsembleClassifier":
-        self.lgbm.fit(X, y)
-        self.et.fit(X, y)
+        Xt = self._transform(X, fit=True)
+        self.lgbm.fit(Xt, y)
+        self.et.fit(Xt, y)
         return self
 
     def predict_proba_components(self, X: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
-        return self.lgbm.predict_proba(X), self.et.predict_proba(X)
+        Xt = self._transform(X, fit=False)
+        return self.lgbm.predict_proba(Xt), self.et.predict_proba(Xt)
 
     def predict_proba(self, X: pd.DataFrame) -> np.ndarray:
         p1, p2 = self.predict_proba_components(X)
@@ -172,6 +225,7 @@ def _evaluate_lomo(
     X = df_labeled[feature_cols].copy()
     y = df_labeled["ground_truth_label"].map(CLASS_TO_IDX).to_numpy(dtype=int)
     groups = df_labeled["specimen_id"].to_numpy()
+    n_acg_pca = int(cfg_model.get("acg_pca_components", 6))
 
     logo = LeaveOneGroupOut()
     oof_probs = np.zeros((len(df_labeled), len(CLASSES)), dtype=np.float64)
@@ -182,7 +236,9 @@ def _evaluate_lomo(
         y_tr = y[train_idx]
         present = np.unique(y_tr)
         if len(present) == len(CLASSES):
-            ens = EnsembleClassifier(cfg_model, n_classes=len(CLASSES))
+            ens = EnsembleClassifier(
+                cfg_model, feature_cols=feature_cols, n_classes=len(CLASSES), acg_pca_components=n_acg_pca
+            )
             ens.fit(X.iloc[train_idx], y_tr)
             p1, p2 = ens.predict_proba_components(X.iloc[test_idx])
             oof_lgbm[test_idx] = p1
@@ -191,7 +247,9 @@ def _evaluate_lomo(
         else:
             remap = {old: new for new, old in enumerate(present)}
             y_tr_mapped = np.array([remap[v] for v in y_tr], dtype=int)
-            ens_sub = EnsembleClassifier(cfg_model, n_classes=len(present))
+            ens_sub = EnsembleClassifier(
+                cfg_model, feature_cols=feature_cols, n_classes=len(present), acg_pca_components=n_acg_pca
+            )
             ens_sub.fit(X.iloc[train_idx], y_tr_mapped)
             p1, p2 = ens_sub.predict_proba_components(X.iloc[test_idx])
             for new_i, old_i in enumerate(present):
@@ -221,7 +279,6 @@ def _evaluate_lomo(
             pr_auc[c] = None
             roc_auc[c] = None
 
-    # 3-class interneuron subtype metrics (PV / SST / VIP)
     in_mask = np.isin(y, [CLASS_TO_IDX["PV"], CLASS_TO_IDX["SST"], CLASS_TO_IDX["VIP"]])
     if np.sum(in_mask) > 0:
         y_in = y[in_mask] - 1
@@ -232,12 +289,13 @@ def _evaluate_lomo(
         in_bal_acc = 0.0
         in_macro_f1 = 0.0
 
-    # Fit final ensemble on all labeled units
-    final_ens = EnsembleClassifier(cfg_model, n_classes=len(CLASSES))
+    final_ens = EnsembleClassifier(
+        cfg_model, feature_cols=feature_cols, n_classes=len(CLASSES), acg_pca_components=n_acg_pca
+    )
     final_ens.fit(X, y)
     importances = dict(
         sorted(
-            zip(feature_cols, [float(v) for v in final_ens.lgbm.feature_importances_]),
+            zip(final_ens.transformed_names, [float(v) for v in final_ens.lgbm.feature_importances_]),
             key=lambda kv: kv[1],
             reverse=True,
         )
@@ -245,6 +303,7 @@ def _evaluate_lomo(
 
     return {
         "feature_cols": feature_cols,
+        "n_transformed_features": len(final_ens.transformed_names),
         "oof_probs": oof_probs,
         "oof_pred_idx": y_pred,
         "y_true_idx": y,
@@ -289,9 +348,10 @@ def _curate_allen_labels(df: pd.DataFrame, cfg: dict[str, Any]) -> pd.DataFrame:
 
 
 def run_training_and_eval(cfg: dict[str, Any]) -> dict[str, Any]:
-    """Train LOMO ensemble models on curated Allen PoC units and evaluate Go/No-Go gate."""
+    """Train 5 LOMO ensemble models (including depth-ablated controls) on curated Allen units."""
     derived_dir = Path(cfg["paths"]["derived_dir"])
-    allen_path = derived_dir / "allen_poc_features.parquet"
+    allen_fname = cfg["paths"].get("allen_features_file", "allen_poc_features.parquet")
+    allen_path = derived_dir / allen_fname
     df_raw = pd.read_parquet(allen_path)
 
     n_total = len(df_raw)
@@ -307,33 +367,30 @@ def run_training_and_eval(cfg: dict[str, Any]) -> dict[str, Any]:
 
     cfg_model = cfg["model"]
     res_full = _evaluate_lomo(df_labeled, FULL_MULTIMODAL_FEATURES, cfg_model)
+    res_nodepth = _evaluate_lomo(df_labeled, NO_DEPTH_MULTIMODAL_FEATURES, cfg_model)
     res_morph = _evaluate_lomo(df_labeled, MORPH_DEPTH_FEATURES, cfg_model)
+    res_wfonly = _evaluate_lomo(df_labeled, WAVEFORM_ONLY_FEATURES, cfg_model)
     res_unfilt = _evaluate_lomo(df_labeled, UNFILTERED_MULTIMODAL_FEATURES, cfg_model)
 
-    # Fit frozen calibration weights strictly on Allen UNLABELED cortical units
+    # Evaluate balanced posteriors + Allen unlabeled diagnostics (no Allen EM weights applied to IBL)
     priors_dict = cfg_model["cortical_priors"]
     priors = np.array([float(priors_dict[c]) for c in CLASSES], dtype=np.float64)
     priors /= priors.sum()
 
-    calibration_weights: dict[str, np.ndarray] = {
-        "full_multimodal": priors.copy(),
-        "morphology_depth_only": priors.copy(),
-    }
     unlabeled_summary: dict[str, Any] = {}
     if not df_unlabeled.empty:
-        for name, res in [("full_multimodal", res_full), ("morphology_depth_only", res_morph)]:
+        for name, res in [
+            ("full_multimodal", res_full),
+            ("no_depth_multimodal", res_nodepth),
+            ("morphology_depth_only", res_morph),
+            ("waveform_only_no_depth", res_wfonly),
+        ]:
             p_bal = res["final_model"].predict_proba(df_unlabeled[res["feature_cols"]])
-            w_cal = fit_prior_calibration_weights(p_bal, priors)
-            calibration_weights[name] = w_cal
-            p_cal = apply_bayes_priors(p_bal, w_cal)
             ent = normalized_entropy(p_bal)
             pred_bal = [CLASSES[i] for i in np.argmax(p_bal, axis=1)]
-            pred_cal = [CLASSES[i] for i in np.argmax(p_cal, axis=1)]
             unlabeled_summary[name] = {
                 "n_units": int(len(df_unlabeled)),
-                "calibration_weights": {c: float(w_cal[i]) for i, c in enumerate(CLASSES)},
                 "pred_fractions_balanced_raw": pd.Series(pred_bal).value_counts(normalize=True).to_dict(),
-                "pred_fractions_prior_calibrated": pd.Series(pred_cal).value_counts(normalize=True).to_dict(),
                 "mean_norm_entropy": float(np.mean(ent)),
                 "ood_flagged_fraction": float(np.mean((np.max(p_bal, axis=1) < 0.40) | (ent > 0.85))),
             }
@@ -358,18 +415,23 @@ def run_training_and_eval(cfg: dict[str, Any]) -> dict[str, Any]:
         "vip_f1": vip_f1,
         "vip_roc_auc": res_full["roc_auc"].get("VIP"),
         "vip_pr_auc": vip_pr,
-        "vip_note": "Low-sample PoC flag (n=15 VIP); Phase 2 will add Allen Visual Behavior (+434 SST, +27 VIP).",
+        "no_depth_pv_vs_exc_f1": res_nodepth["pv_vs_exc_f1"],
+        "no_depth_macro_f1": res_nodepth["macro_f1"],
     }
 
-    print(
-        f"LOMO Full Ensemble -> 4c_bal={res_full['balanced_accuracy']:.3f}, "
-        f"4c_mF1={res_full['macro_f1']:.3f}, 3c_IN_bal={res_full['interneuron_3class_bal_acc']:.3f}, "
-        f"PV_vs_EXC_F1={pv_exc_f1:.3f} (ET={pv_exc_et:.3f}), SST_F1={sst_f1:.3f}, VIP_F1={vip_f1:.3f}"
-    )
-    print(
-        f"LOMO Morph+Depth Only -> 4c_bal={res_morph['balanced_accuracy']:.3f}, "
-        f"4c_mF1={res_morph['macro_f1']:.3f}, PV_vs_EXC_F1={res_morph['pv_vs_exc_f1']:.3f}"
-    )
+    for tag, r in [
+        ("Full Multimodal", res_full),
+        ("No-Depth Multimodal", res_nodepth),
+        ("Morph+Depth Only", res_morph),
+        ("Waveform Only (No Depth)", res_wfonly),
+    ]:
+        print(
+            f"LOMO {tag:24s} -> 4c_bal={r['balanced_accuracy']:.3f}, "
+            f"4c_mF1={r['macro_f1']:.3f}, 3c_IN_bal={r['interneuron_3class_bal_acc']:.3f}, "
+            f"PV_vs_EXC_F1={r['pv_vs_exc_f1']:.3f} (ET={r['pv_vs_exc_f1_extratrees']:.3f}), "
+            f"SST_F1={r['classification_report']['SST']['f1-score']:.3f}, "
+            f"VIP_F1={r['classification_report']['VIP']['f1-score']:.3f}"
+        )
 
     return {
         "df_labeled": df_labeled,
@@ -379,10 +441,11 @@ def run_training_and_eval(cfg: dict[str, Any]) -> dict[str, Any]:
         "n_positive_spikes_dropped": int(n_pos_dropped),
         "label_counts": label_counts,
         "priors": priors,
-        "calibration_weights": calibration_weights,
         "models": {
             "full_multimodal": res_full,
+            "no_depth_multimodal": res_nodepth,
             "morphology_depth_only": res_morph,
+            "waveform_only_no_depth": res_wfonly,
             "unfiltered_multimodal": res_unfilt,
         },
         "allen_unlabeled_summary": unlabeled_summary,

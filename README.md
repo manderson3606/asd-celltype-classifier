@@ -27,34 +27,43 @@ Cross-lab Neuropixels cell-type classifiers trained on Allen Brain Observatory o
 
 ```bash
 cd /home/matta/projects/asd-celltype-classifier
-.venv/bin/asd-celltype --config configs/poc.yaml inventory
-.venv/bin/asd-celltype --config configs/poc.yaml download-poc
-.venv/bin/asd-celltype --config configs/poc.yaml extract-allen
-.venv/bin/asd-celltype --config configs/poc.yaml extract-ibl
-.venv/bin/asd-celltype --config configs/poc.yaml train-eval
+.venv/bin/asd-celltype --config configs/step2_1.yaml inventory
+.venv/bin/asd-celltype --config configs/step2_1.yaml download-poc
+.venv/bin/asd-celltype --config configs/step2_1.yaml extract-allen
+.venv/bin/asd-celltype --config configs/step2_1.yaml extract-ibl
+.venv/bin/asd-celltype --config configs/step2_1.yaml train-eval
 ```
 
-## Phase-1 Proof-of-Concept Results (`reports/poc/`)
+## Step 2.1 Results: Full Allen VC (28 Sessions) & All 44 IBL WT Visual Insertions (`reports/step2_1/`)
 
-- **Allen Visual Coding (18 Cre;Ai32 sessions: 6 PV, 6 SST, 6 VIP)**: `8,596` good cortical units → `6,522` curated units (`1,594 EXC`, `68 PV`, `17 SST`, `15 VIP`, `4,828 UNLABELED`).
-- **Cross-Lab Butterworth Alignment**: Simulating IBL's 300 Hz first-order causal Butterworth filter shifted Allen `EXC` median trough-to-peak duration from `0.658 ms` to `0.521 ms`, matching IBL WT (`0.525 ms`) to within `0.004 ms`.
+- **Allen Visual Coding (28/28 Cre;Ai32 sessions: 8 PV, 12 SST, 8 VIP)**: `10,809` good cortical units → `10,331` curated units (`2,171 EXC`, `142 PV`, `98 SST`, `21 VIP`, `7,899 UNLABELED`).
+- **IBL 2025 Autism WT Visual Cortex (44 insertions, 13 subjects)**: `325` `label == 1.0` cortical units → `288` negative-spike units (`1 L1, 15 L2/3, 25 L4, 88 L5, 159 L6`), `100%` `cluster_id`-aligned and CCF-layer depth anchored.
+- **Depth Shift Diagnosis Resolved**: Stripping the top-15 headstage-dropout channels plus deep midbrain/thalamic probe trajectories leaves `55.2%` of surviving IBL WT visual units in `L6` (`85.8%` in `L5–L6`), explaining the deeper median depth (`~0.75` vs. Allen `~0.45`) even after CCF layer-anchoring.
+- **In-Fold ACG PCA & Depth Ablation**: Compressing 20 `acg1d` bins to 6 in-fold PCs dropped `PV → VIP` misclassification from `10.3%` (`7/68`) to `1.4%` (`2/142`). `full_multimodal` and `no_depth_multimodal` agree on **`99.3%`** (`286/288`) of IBL WT units.
 
-### Allen Leave-One-Mouse-Out (LOMO) Cross-Validation
+### Allen Leave-One-Mouse-Out (LOMO) Cross-Validation (`28` Mice)
 
 | Model | 4-Class Bal. Acc | 4-Class Macro-F1 | 3-Class IN Bal. Acc | PV vs EXC F1 | OvR ROC-AUC (EXC / PV / SST / VIP) |
 | --- | --- | --- | --- | --- | --- |
-| Full Multimodal (LGBM+ET) | 0.663 | 0.645 | 0.749 | 0.800 (ET: 0.853) | 0.978 / 0.977 / 0.934 / 0.903 |
-| Morphology + Depth Only | 0.619 | 0.554 | 0.614 | 0.792 (ET: 0.824) | 0.953 / 0.969 / 0.888 / 0.663 |
+| Full Multimodal (LGBM+ET, ACG-PCA) | 0.645 | 0.625 | 0.622 | 0.813 (ET: 0.841) | 0.952 / 0.949 / 0.892 / 0.733 |
+| No-Depth Multimodal | 0.622 | 0.592 | 0.596 | 0.818 (ET: 0.838) | 0.951 / 0.950 / 0.882 / 0.721 |
+| Morphology + Depth Only | 0.581 | 0.545 | 0.545 | 0.816 (ET: 0.829) | 0.933 / 0.931 / 0.858 / 0.538 |
+| Waveform Only (No Depth) | 0.562 | 0.527 | 0.504 | 0.818 (ET: 0.824) | 0.935 / 0.927 / 0.855 / 0.486 |
 
-### IBL 2025 Autism WT Visual Cortex Transfer (15 WT mice, 155 negative-spike units)
+### IBL WT Cross-Lab Validation (`288` Units Across `44` Visual Insertions)
 
-- **Predicted WT Proportions** (`full_balanced_raw`): `83.2% EXC`, `12.3% PV`, `2.6% VIP`, `1.9% SST` (`94.8%` agreement between `full_multimodal` and `morphology_depth_only`).
-- **Independent IBL WT CCG Validation**: `14/14` `EXC_CCG` predicted `EXC` and `4/4` predicted `PV` confirmed `INH_CCG` (Fisher's exact `p = 0.00957` for both `full_multimodal` and `morphology_depth_only`).
-- See [reports/poc/metrics.json](reports/poc/metrics.json), [confusion_matrices.png](reports/poc/confusion_matrices.png), [laminar_profiles.png](reports/poc/laminar_profiles.png), and [ibl_ccg_validation.png](reports/poc/ibl_ccg_validation.png).
+| Model | Predicted WT Proportions (EXC / PV / SST / VIP) | Agreement vs Full | IBL CCG 2x2 (`[[E->E, E->I], [I->E, I->I]]`) | Fisher's $p$ |
+| --- | --- | --- | --- | --- |
+| Full Multimodal | 82.6% / 11.5% / 5.2% / 0.7% | — | `[[21, 9], [2, 5]]` | `0.0562` |
+| No-Depth Multimodal | 82.6% / 11.8% / 4.5% / 1.0% | 99.3% | `[[21, 9], [2, 5]]` | `0.0562` |
+| Morphology + Depth Only | 78.8% / 11.5% / 9.0% / 0.7% | 93.1% | `[[21, 6], [2, 8]]` (OR = 14.0) | **`0.00232`** |
+| Waveform Only (No Depth) | 79.5% / 12.2% / 7.3% / 1.0% | 94.1% | `[[20, 7], [3, 7]]` (OR = 6.67) | **`0.0198`** |
 
-## Next Steps (Phase 2)
+- See [reports/step2_1/metrics.json](reports/step2_1/metrics.json), [confusion_matrices.png](reports/step2_1/confusion_matrices.png), [laminar_profiles.png](reports/step2_1/laminar_profiles.png), and [ibl_ccg_validation.png](reports/step2_1/ibl_ccg_validation.png). (Phase-1 baseline preserved in `reports/poc/`.)
 
-1. Add **Allen Visual Behavior – Neuropixels (v0.5.0+)** (`+434 SST`, `+27 VIP` optotagged units) to overcome PoC SST/VIP sample scarcity.
-2. Pretrain a multimodal self-supervised encoder (NEMO / C4 VAE) jointly on unlabeled cortical units across Allen and IBL WT mice.
-3. Run subtype-resolved prior-encoding and E/I balance analyses across all 62 mice (`WT`, *Fmr1*, *Cntnap2*, *Shank3B*) in visual and frontal cortices, verifying consistency between `full_multimodal` and `morphology_depth_only` assignments.
+## Next Steps (Step 2.2 → 2.4)
+
+1. **Step 2.2 — Allen Visual Behavior – Neuropixels (`v0.5.0+`)**: Ingest active-task `Sst` (`434` units) and `Vip` (`27` units) sessions to bridge the passive-vs-task firing-rate gap and expand SST/VIP labels.
+2. **Step 2.3 — Multimodal Self-Supervised Pretraining (NEMO)**: Jointly pretrain waveform + 3D ACG encoders on unlabeled Allen + IBL WT units while preserving a waveform-only control head.
+3. **Step 2.4 — Frontal WT Validation & ASD Cohort Decoding**: Validate visual → frontal transfer (`ACA`, `PL`, `ILA`, `MOs`) via frontal IBL WT CCGs before decoding *Fmr1*, *Cntnap2*, and *Shank3B* prior-encoding defects.
 

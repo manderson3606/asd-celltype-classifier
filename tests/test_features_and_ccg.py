@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import numpy as np
+import pandas as pd
 
 from asd_celltype.data.ibl_autism import identify_dropped_top_channels
 from asd_celltype.features.depth import (
+    compute_ccf_layer_anchored_depth,
     compute_probe_normalized_depth,
     extract_layer_from_acronym,
     is_isocortex_acronym,
@@ -15,7 +17,12 @@ from asd_celltype.features.temporal import extract_temporal_features
 from asd_celltype.features.waveform import extract_waveform_features, simulate_ibl_butterworth
 from asd_celltype.labeling.ccg import analyze_session_ccgs
 from asd_celltype.labeling.optotagging import extract_optotagging_labels
-from asd_celltype.models.baseline_lgbm import apply_bayes_priors, fit_prior_calibration_weights
+from asd_celltype.models.baseline_lgbm import (
+    FULL_MULTIMODAL_FEATURES,
+    EnsembleClassifier,
+    apply_bayes_priors,
+    fit_prior_calibration_weights,
+)
 
 
 def _synthetic_spike(trough_uv: float = 80.0, width_ms: float = 0.45, positive: bool = False) -> np.ndarray:
@@ -184,3 +191,41 @@ def test_depth_and_acronyms() -> None:
     ch_y = np.array([100.0, 200.0, 400.0, 600.0, 800.0, 900.0])
     depths = compute_probe_normalized_depth(ch_acr, ch_y, np.array([800.0, 500.0, 200.0]))
     assert np.allclose(depths, [0.0, 0.5, 1.0])
+
+
+def test_ccf_layer_anchored_depth_partial_and_agranular() -> None:
+    # Partial-depth probe that ONLY hits L6a and L6b (no superficial layers)
+    ch_acr = np.array(["CP", "VISp6b", "VISp6a", "VISp6a"])
+    ch_y = np.array([100.0, 200.0, 400.0, 600.0])
+    u_acr = np.array(["VISp6a", "VISp6a", "VISp6b"])
+    u_y = np.array([600.0, 400.0, 200.0])
+    d_partial = compute_ccf_layer_anchored_depth(ch_acr, ch_y, u_acr, u_y)
+    # Must stay in L6a [0.72, 0.94] and L6b [0.94, 1.00], NOT shift L6a top to 0.0!
+    assert np.isclose(d_partial[0], 0.72, atol=1e-4)
+    assert np.isclose(d_partial[1], 0.94, atol=1e-4)
+    assert np.isclose(d_partial[2], 0.97, atol=1e-4)
+
+    # Agranular frontal cortex (L1, L2/3, L5, L6a — no L4)
+    ch_f = np.array(["MOs6a", "MOs5", "MOs5", "MOs2/3", "MOs2/3", "MOs1"])
+    y_f = np.array([100.0, 200.0, 400.0, 500.0, 700.0, 800.0])
+    d_f = compute_ccf_layer_anchored_depth(
+        ch_f, y_f, np.array(["MOs2/3", "MOs5"]), np.array([700.0, 400.0])
+    )
+    assert np.isclose(d_f[0], 0.12, atol=1e-4)
+    assert np.isclose(d_f[1], 0.40, atol=1e-4)
+
+
+def test_ensemble_classifier_with_infold_acg_pca() -> None:
+    rng = np.random.default_rng(11)
+    n = 60
+    X = pd.DataFrame(
+        rng.normal(size=(n, len(FULL_MULTIMODAL_FEATURES))),
+        columns=FULL_MULTIMODAL_FEATURES,
+    )
+    X.iloc[0, 0] = np.nan
+    y = np.tile([0, 1, 2, 3], n // 4)
+    clf = EnsembleClassifier({"random_state": 42, "n_estimators": 10}, FULL_MULTIMODAL_FEATURES)
+    clf.fit(X, y)
+    probs = clf.predict_proba(X)
+    assert probs.shape == (n, 4)
+    assert np.allclose(probs.sum(axis=1), 1.0)

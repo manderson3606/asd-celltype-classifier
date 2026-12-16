@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import time
 from pathlib import Path
 from typing import Any
 
@@ -53,47 +54,56 @@ def map_genotype_to_class(genotype: str) -> str | None:
     return None
 
 
-def stream_download(url: str, dest: Path, desc: str | None = None) -> Path:
-    """Stream-download a file with HTTP Range resume support and atomic .part rename."""
+def stream_download(url: str, dest: Path, desc: str | None = None, max_retries: int = 5) -> Path:
+    """Stream-download a file with HTTP Range resume support, retries, and atomic .part rename."""
     dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.exists() and dest.stat().st_size > 0:
-        head = requests.head(url, timeout=30)
-        remote_size = int(head.headers.get("Content-Length", 0))
-        if remote_size == 0 or dest.stat().st_size == remote_size:
-            return dest
+    for attempt in range(max_retries):
+        try:
+            if dest.exists() and dest.stat().st_size > 0:
+                head = requests.head(url, timeout=30)
+                remote_size = int(head.headers.get("Content-Length", 0))
+                if remote_size == 0 or dest.stat().st_size == remote_size:
+                    return dest
 
-    part = dest.with_suffix(dest.suffix + ".part")
-    existing = part.stat().st_size if part.exists() else 0
-    headers = {"Range": f"bytes={existing}-"} if existing > 0 else {}
+            part = dest.with_suffix(dest.suffix + ".part")
+            existing = part.stat().st_size if part.exists() else 0
+            headers = {"Range": f"bytes={existing}-"} if existing > 0 else {}
 
-    with requests.get(url, stream=True, headers=headers, timeout=60) as resp:
-        if resp.status_code == 416:
+            with requests.get(url, stream=True, headers=headers, timeout=60) as resp:
+                if resp.status_code == 416:
+                    os.replace(part, dest)
+                    return dest
+                resp.raise_for_status()
+                if existing > 0 and resp.status_code == 200:
+                    existing = 0
+                    mode = "wb"
+                elif existing > 0 and resp.status_code == 206:
+                    mode = "ab"
+                else:
+                    mode = "wb"
+
+                total = int(resp.headers.get("Content-Length", 0)) + existing
+                with open(part, mode) as f, tqdm(
+                    total=total if total > 0 else None,
+                    initial=existing,
+                    unit="B",
+                    unit_scale=True,
+                    unit_divisor=1024,
+                    desc=desc or dest.name,
+                ) as pbar:
+                    for chunk in resp.iter_content(chunk_size=1024 * 1024):
+                        if chunk:
+                            f.write(chunk)
+                            pbar.update(len(chunk))
+
             os.replace(part, dest)
             return dest
-        resp.raise_for_status()
-        if existing > 0 and resp.status_code == 200:
-            existing = 0
-            mode = "wb"
-        elif existing > 0 and resp.status_code == 206:
-            mode = "ab"
-        else:
-            mode = "wb"
-
-        total = int(resp.headers.get("Content-Length", 0)) + existing
-        with open(part, mode) as f, tqdm(
-            total=total if total > 0 else None,
-            initial=existing,
-            unit="B",
-            unit_scale=True,
-            unit_divisor=1024,
-            desc=desc or dest.name,
-        ) as pbar:
-            for chunk in resp.iter_content(chunk_size=1024 * 1024):
-                if chunk:
-                    f.write(chunk)
-                    pbar.update(len(chunk))
-
-    os.replace(part, dest)
+        except (requests.RequestException, OSError) as exc:
+            if attempt == max_retries - 1:
+                raise
+            wait_s = 2 ** attempt
+            print(f"Download retry {attempt + 1}/{max_retries} for {dest.name} after {exc}; waiting {wait_s}s...")
+            time.sleep(wait_s)
     return dest
 
 
@@ -364,6 +374,8 @@ def extract_session_cortical_units(
             peak_idx = unit_meta_cache[uid]["peak_channel_local_idx"]
             probe_id = unit_meta_cache[uid]["probe_id"]
             fs = float(probe_sr.get(probe_id, wf_cfg["sample_rate_hz"]))
+            if not np.isfinite(fs) or fs <= 1000.0:
+                fs = float(wf_cfg["sample_rate_hz"])
 
             # Slice 32-channel local neighborhood around peak_idx to match IBL 32-ch window
             ch_lo = max(0, min(max(0, n_ch_total - 32), peak_idx - 16))
@@ -478,7 +490,8 @@ def run_allen_extraction(cfg: dict[str, Any]) -> Path:
         dfs.append(df_s)
 
     full_df = pd.concat(dfs, ignore_index=True)
-    out_path = derived_dir / "allen_poc_features.parquet"
+    fname = cfg["paths"].get("allen_features_file", "allen_poc_features.parquet")
+    out_path = derived_dir / fname
     full_df.to_parquet(out_path, index=False)
     print(f"Saved {len(full_df)} Allen units to {out_path}")
     print("Overall label counts:", full_df["ground_truth_label"].value_counts().to_dict())
