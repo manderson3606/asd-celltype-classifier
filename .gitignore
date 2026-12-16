@@ -1,0 +1,30 @@
+# Python / virtualenvs
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+# Heavy datasets, caches, and model binaries (kept on .195 /mnt/dilithion)
+data/
+*.nwb
+*.npy
+*.npz
+*.parquet
+*.h5
+*.hdf5
+*.pkl
+*.joblib
+*.lgb
+*.txt.part
+*.part
+
+# Logs & OS clutter
+*.log
+.DS_Store
+.env

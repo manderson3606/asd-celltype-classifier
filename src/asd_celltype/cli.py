@@ -1,0 +1,83 @@
+"""Command-line entrypoint for the Allen -> IBL cell-type classification pipeline."""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+
+from asd_celltype.config import load_config
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="asd-celltype",
+        description="Allen optotagged -> IBL 2025 Autism Neuropixels cell-type classifier",
+    )
+    parser.add_argument(
+        "--config",
+        default="configs/poc.yaml",
+        help="Path to YAML configuration file",
+    )
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("inventory", help="Inventory Allen Cre sessions and IBL Autism insertions")
+    sub.add_parser("download-poc", help="Download PoC Allen NWBs and IBL WT visual insertions")
+    sub.add_parser("extract-allen", help="Extract Allen optotagged/CCG labels and features")
+    sub.add_parser("extract-ibl", help="Extract IBL WT cortical features and CCGs")
+    sub.add_parser("train-eval", help="Train LOMO LightGBM models and run IBL cross-lab validation")
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    cfg = load_config(args.config)
+
+    if args.command == "inventory":
+        from asd_celltype.data.allen_vc import inventory_allen_vc
+        from asd_celltype.data.ibl_autism import inventory_autism_insertions
+
+        allen_inv = inventory_allen_vc(cfg)
+        ibl_inv = inventory_autism_insertions(cfg)
+        reports_dir = Path(cfg["paths"]["reports_dir"])
+        reports_dir.mkdir(parents=True, exist_ok=True)
+        out = {"allen_vc": allen_inv, "ibl_autism": ibl_inv}
+        out_path = reports_dir / "inventory.json"
+        out_path.write_text(json.dumps(out, indent=2), encoding="utf-8")
+        print(f"Saved inventory to {out_path}")
+        return 0
+
+    if args.command == "download-poc":
+        from asd_celltype.data.allen_vc import download_poc_sessions
+        from asd_celltype.data.ibl_autism import download_poc_insertions
+
+        download_poc_sessions(cfg)
+        download_poc_insertions(cfg)
+        return 0
+
+    if args.command == "extract-allen":
+        from asd_celltype.data.allen_vc import run_allen_extraction
+
+        run_allen_extraction(cfg)
+        return 0
+
+    if args.command == "extract-ibl":
+        from asd_celltype.data.ibl_autism import run_ibl_extraction
+
+        run_ibl_extraction(cfg)
+        return 0
+
+    if args.command == "train-eval":
+        from asd_celltype.models.baseline_lgbm import run_training_and_eval
+        from asd_celltype.validation.cross_lab import run_cross_lab_validation
+
+        train_artifacts = run_training_and_eval(cfg)
+        run_cross_lab_validation(cfg, train_artifacts)
+        return 0
+
+    parser.error(f"Unknown command: {args.command}")
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

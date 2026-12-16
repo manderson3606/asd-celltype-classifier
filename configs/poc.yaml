@@ -1,0 +1,80 @@
+# Phase-1 Proof of Concept Configuration
+# All heavy downloads & derived Parquet files live on .195 (/mnt/dilithion).
+
+paths:
+  allen_vc_meta_dir: /mnt/dilithion/datasets/asd-celltype-classifier/allen_vc/metadata
+  allen_vc_sessions_dir: /mnt/dilithion/datasets/asd-celltype-classifier/allen_vc/sessions
+  allen_vb_dir: /mnt/dilithion/datasets/asd-celltype-classifier/allen_vb
+  ibl_cache_dir: /mnt/dilithion/datasets/asd-celltype-classifier/ibl_cache
+  derived_dir: /mnt/dilithion/datasets/asd-celltype-classifier/derived
+  reports_dir: reports/poc
+
+poc:
+  max_sessions_per_genotype: 3
+  prefer_session_type: brain_observatory_1.1
+  ibl_wt_insertions: 8
+  ibl_project: angelaki_mouseASD
+  ibl_base_url: https://openalyx.internationalbrainlab.org
+
+allen_qc:
+  quality: good
+  max_isi_violations: 0.5
+  max_amplitude_cutoff: 0.1
+  min_presence_ratio: 0.9
+  min_firing_rate_hz: 0.1
+
+optotagging:
+  pulse_duration_s: 0.010
+  pulse_duration_tol_s: 0.002
+  onset_artifact_s: 0.001
+  offset_artifact_s: 0.001
+  baseline_window_s: [-0.100, -0.010]
+  evoked_window_s: [0.001, 0.009]
+  min_evoked_ratio: 2.0
+  min_evoked_rate_hz: 5.0
+  max_p_value: 0.001
+
+ccg:
+  max_lag_ms: 25.0
+  bin_size_ms: 0.5
+  jitter_sigma_ms: 5.0
+  monosynaptic_window_ms: [1.0, 4.0]
+  exc_z_threshold: 4.5
+  exc_p_threshold: 0.0001
+  exc_min_ratio: 2.0
+  inh_z_threshold: -4.0
+  inh_p_threshold: 0.001
+  inh_min_baseline_count: 10.0
+
+waveform:
+  sample_rate_hz: 30000.0
+  butterworth_cutoff_hz: 300.0
+  butterworth_order: 1
+  upsample_factor: 4
+  spread_amplitude_frac: 0.12
+
+ibl_qc:
+  drop_top_n_channels: 15
+  total_probe_channels: 384
+  min_firing_rate_hz: 0.1
+
+model:
+  random_state: 42
+  n_estimators: 250
+  learning_rate: 0.04
+  max_depth: 4
+  num_leaves: 15
+  min_child_samples: 10
+  subsample: 0.8
+  colsample_bytree: 0.8
+  reg_alpha: 1.0
+  reg_lambda: 2.0
+  # Biological cortical cell-type priors for Bayes posterior recalibration
+  cortical_priors:
+    EXC: 0.82
+    PV: 0.09
+    SST: 0.06
+    VIP: 0.03
+  go_nogo:
+    min_pv_vs_exc_f1: 0.85
+    target_sst_f1: 0.70
