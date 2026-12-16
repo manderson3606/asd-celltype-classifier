@@ -10,17 +10,17 @@ paths:
   reports_dir: reports/poc
 
 poc:
-  max_sessions_per_genotype: 3
+  max_sessions_per_genotype: 6
   prefer_session_type: brain_observatory_1.1
-  ibl_wt_insertions: 8
+  ibl_wt_insertions: 15
   ibl_project: angelaki_mouseASD
   ibl_base_url: https://openalyx.internationalbrainlab.org
 
 allen_qc:
   quality: good
   max_isi_violations: 0.5
-  max_amplitude_cutoff: 0.1
-  min_presence_ratio: 0.9
+  max_amplitude_cutoff: 0.25
+  min_presence_ratio: 0.8
   min_firing_rate_hz: 0.1
 
 optotagging:
@@ -30,8 +30,8 @@ optotagging:
   offset_artifact_s: 0.001
   baseline_window_s: [-0.100, -0.010]
   evoked_window_s: [0.001, 0.009]
-  min_evoked_ratio: 2.0
-  min_evoked_rate_hz: 5.0
+  min_evoked_ratio: 3.0
+  min_evoked_rate_hz: 20.0
   max_p_value: 0.001
 
 ccg:
@@ -60,15 +60,15 @@ ibl_qc:
 
 model:
   random_state: 42
-  n_estimators: 250
+  n_estimators: 200
   learning_rate: 0.04
-  max_depth: 4
-  num_leaves: 15
-  min_child_samples: 10
+  max_depth: 3
+  num_leaves: 8
+  min_child_samples: 5
   subsample: 0.8
-  colsample_bytree: 0.8
+  colsample_bytree: 0.7
   reg_alpha: 1.0
-  reg_lambda: 2.0
+  reg_lambda: 3.0
   # Biological cortical cell-type priors for Bayes posterior recalibration
   cortical_priors:
     EXC: 0.82

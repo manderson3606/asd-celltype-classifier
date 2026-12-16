@@ -13,5 +13,7 @@ rsync -avz --delete \
   --exclude '.pytest_cache/' \
   --exclude '*.pyc' \
   --exclude '.DS_Store' \
-  --exclude 'data/' \
+  --exclude '/data/' \
+  --exclude 'reports/' \
+  --exclude '*.egg-info/' \
   "$LOCAL_DIR/" "$REMOTE:$REMOTE_DIR/"

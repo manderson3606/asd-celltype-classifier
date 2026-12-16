@@ -11,7 +11,7 @@ build/
 .ruff_cache/
 
 # Heavy datasets, caches, and model binaries (kept on .195 /mnt/dilithion)
-data/
+/data/
 *.nwb
 *.npy
 *.npz

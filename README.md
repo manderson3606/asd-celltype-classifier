@@ -33,3 +33,28 @@ cd /home/matta/projects/asd-celltype-classifier
 .venv/bin/asd-celltype --config configs/poc.yaml extract-ibl
 .venv/bin/asd-celltype --config configs/poc.yaml train-eval
 ```
+
+## Phase-1 Proof-of-Concept Results (`reports/poc/`)
+
+- **Allen Visual Coding (18 Cre;Ai32 sessions: 6 PV, 6 SST, 6 VIP)**: `8,596` good cortical units → `6,522` curated units (`1,594 EXC`, `68 PV`, `17 SST`, `15 VIP`, `4,828 UNLABELED`).
+- **Cross-Lab Butterworth Alignment**: Simulating IBL's 300 Hz first-order causal Butterworth filter shifted Allen `EXC` median trough-to-peak duration from `0.658 ms` to `0.521 ms`, matching IBL WT (`0.525 ms`) to within `0.004 ms`.
+
+### Allen Leave-One-Mouse-Out (LOMO) Cross-Validation
+
+| Model | 4-Class Bal. Acc | 4-Class Macro-F1 | 3-Class IN Bal. Acc | PV vs EXC F1 | OvR ROC-AUC (EXC / PV / SST / VIP) |
+| --- | --- | --- | --- | --- | --- |
+| Full Multimodal (LGBM+ET) | 0.663 | 0.645 | 0.749 | 0.800 (ET: 0.853) | 0.978 / 0.977 / 0.934 / 0.903 |
+| Morphology + Depth Only | 0.619 | 0.554 | 0.614 | 0.792 (ET: 0.824) | 0.953 / 0.969 / 0.888 / 0.663 |
+
+### IBL 2025 Autism WT Visual Cortex Transfer (15 WT mice, 155 negative-spike units)
+
+- **Predicted WT Proportions** (`full_balanced_raw`): `83.2% EXC`, `12.3% PV`, `2.6% VIP`, `1.9% SST` (`94.8%` agreement between `full_multimodal` and `morphology_depth_only`).
+- **Independent IBL WT CCG Validation**: `14/14` `EXC_CCG` predicted `EXC` and `4/4` predicted `PV` confirmed `INH_CCG` (Fisher's exact `p = 0.00957` for both `full_multimodal` and `morphology_depth_only`).
+- See [reports/poc/metrics.json](reports/poc/metrics.json), [confusion_matrices.png](reports/poc/confusion_matrices.png), [laminar_profiles.png](reports/poc/laminar_profiles.png), and [ibl_ccg_validation.png](reports/poc/ibl_ccg_validation.png).
+
+## Next Steps (Phase 2)
+
+1. Add **Allen Visual Behavior – Neuropixels (v0.5.0+)** (`+434 SST`, `+27 VIP` optotagged units) to overcome PoC SST/VIP sample scarcity.
+2. Pretrain a multimodal self-supervised encoder (NEMO / C4 VAE) jointly on unlabeled cortical units across Allen and IBL WT mice.
+3. Run subtype-resolved prior-encoding and E/I balance analyses across all 62 mice (`WT`, *Fmr1*, *Cntnap2*, *Shank3B*) in visual and frontal cortices, verifying consistency between `full_multimodal` and `morphology_depth_only` assignments.
+
