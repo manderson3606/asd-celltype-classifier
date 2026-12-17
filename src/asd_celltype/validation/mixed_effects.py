@@ -72,11 +72,15 @@ def _is_valid_mixedlm(
         if vcomp.size > 0 and bool(np.any(vcomp <= 1e-8)):
             return False, True
 
-    # Detect fixed-effect collapse near zero while OLS cluster reference is clearly non-zero
+    # Reject singular/explosive Hessian SEs relative to cluster-robust OLS reference
     for t in present_terms:
         fe_val = abs(float(fe[t]))
         ols_val = abs(float(ols_ref.params[t]))
         if fe_val < 1e-10 and ols_val > 1e-4:
+            return False, True
+        fe_bse = float(bse[t])
+        ols_bse = max(float(ols_ref.bse.get(t, 0.0)), 1e-6)
+        if np.isfinite(ols_bse) and (fe_bse > 5.0 * ols_bse or fe_bse < 0.20 * ols_bse):
             return False, True
 
     if all(abs(float(fe[t])) < 1e-10 for t in present_terms) and any(
@@ -103,11 +107,17 @@ def _fit_ols_and_mixedlm(
         )
 
         rejected_boundary = False
-        use_vc = (
-            probe_col in sub.columns
-            and sub[probe_col].nunique() > sub[group_col].nunique()
-            and sub[probe_col].nunique() >= 4
-        )
+        use_vc = False
+        if probe_col in sub.columns:
+            p_counts = sub.groupby(probe_col).size()
+            n_probes = int(len(p_counts))
+            if (
+                n_probes > int(sub[group_col].nunique())
+                and n_probes >= 4
+                and len(sub) >= 2 * n_probes
+                and float((p_counts >= 2).mean()) >= 0.50
+            ):
+                use_vc = True
         if use_vc:
             try:
                 m_vc = smf.mixedlm(
@@ -348,33 +358,38 @@ def fit_mouse_clustered_contrast(
     return out
 
 
-def _interaction_perm_t(
-    cell_df: pd.DataFrame,
-    mut_mice_set: set[str],
-    ref_region: str,
-    target_region: str,
-    group_col: str,
-    region_col: str,
-) -> float:
-    is_m = cell_df[group_col].isin(mut_mice_set).to_numpy()
-    is_t = (cell_df[region_col] == target_region).to_numpy()
-    vals = cell_df["_perm_y"].to_numpy(dtype=np.float64)
+def _vec_interaction_perm_t(
+    mouse_masks: np.ndarray,
+    mouse_idx: np.ndarray,
+    is_target: np.ndarray,
+    vals: np.ndarray,
+) -> np.ndarray:
+    """Vectorized interaction Welch t across mouse selection masks (B, n_mice)."""
+    c_mut = mouse_masks[:, mouse_idx]  # (B, n_cells)
+    c_wt = 1.0 - c_mut
+    it = is_target[None, :].astype(np.float64)
+    ir = 1.0 - it
+    vals2 = vals * vals
 
-    def _ms(mask: np.ndarray) -> tuple[float, float]:
-        v = vals[mask]
-        if v.size < 2:
-            return (float(v[0]) if v.size == 1 else np.nan), 0.0
-        return float(np.mean(v)), float(np.var(v, ddof=1) / v.size)
+    def _cell_stats(A: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        n = np.sum(A, axis=1)
+        s1 = A @ vals
+        s2 = A @ vals2
+        n_safe = np.maximum(n, 1.0)
+        mu = s1 / n_safe
+        var = np.maximum((s2 - (s1 * s1) / n_safe) / np.maximum(n - 1.0, 1.0), 0.0)
+        se2 = np.where(n >= 2.0, var / n_safe, 0.0)
+        return n, mu, se2
 
-    mt_m, mt_v = _ms(is_m & is_t)
-    mr_m, mr_v = _ms(is_m & ~is_t)
-    wt_m, wt_v = _ms(~is_m & is_t)
-    wr_m, wr_v = _ms(~is_m & ~is_t)
-    if any(not np.isfinite(x) for x in (mt_m, mr_m, wt_m, wr_m)):
-        return np.nan
-    diff = (mt_m - mr_m) - (wt_m - wr_m)
-    se = math.sqrt(max(mt_v + mr_v + wt_v + wr_v, 1e-24))
-    return abs(diff) / se
+    n_mt, m_mt, v_mt = _cell_stats(c_mut * it)
+    n_mr, m_mr, v_mr = _cell_stats(c_mut * ir)
+    n_wt, m_wt, v_wt = _cell_stats(c_wt * it)
+    n_wr, m_wr, v_wr = _cell_stats(c_wt * ir)
+
+    valid = (n_mt >= 1.0) & (n_mr >= 1.0) & (n_wt >= 1.0) & (n_wr >= 1.0)
+    diff = (m_mt - m_mr) - (m_wt - m_wr)
+    se = np.sqrt(np.maximum(v_mt + v_mr + v_wt + v_wr, 1e-24))
+    return np.where(valid, np.abs(diff) / se, np.nan)
 
 
 def fit_region_genotype_interaction(
@@ -425,46 +440,46 @@ def fit_region_genotype_interaction(
         resid = _residualize_covariates(pair, y_col, cat_covariates, None)
         pair = pair.assign(_perm_y=resid)
         cell_df = pair.groupby([group_col, region_col, "genotype"], as_index=False)["_perm_y"].mean()
-        mut_mice = sorted(cell_df[cell_df["genotype"] == g][group_col].unique().tolist())
         all_mice = sorted(cell_df[group_col].unique().tolist())
+        mouse_to_idx = {m: i for i, m in enumerate(all_mice)}
+        mut_mice = sorted(cell_df[cell_df["genotype"] == g][group_col].unique().tolist())
 
         perm_p = float("nan")
         perm_exact = False
         actual_perm = 0
-        if len(mut_mice) >= 2 and (len(all_mice) - len(mut_mice)) >= 2:
-            t_obs = _interaction_perm_t(
-                cell_df, set(mut_mice), ref_region, target_region, group_col, region_col
-            )
+        n_all = len(all_mice)
+        n_mut = len(mut_mice)
+        if n_perm > 0 and n_mut >= 2 and (n_all - n_mut) >= 2:
+            m_idx = np.array([mouse_to_idx[m] for m in cell_df[group_col]], dtype=np.int64)
+            is_t = (cell_df[region_col] == target_region).to_numpy(dtype=bool)
+            vals = cell_df["_perm_y"].to_numpy(dtype=np.float64)
+
+            obs_mask = np.zeros((1, n_all), dtype=np.float64)
+            obs_mask[0, [mouse_to_idx[m] for m in mut_mice]] = 1.0
+            t_obs = float(_vec_interaction_perm_t(obs_mask, m_idx, is_t, vals)[0])
             if np.isfinite(t_obs):
-                total_combs = math.comb(len(all_mice), len(mut_mice))
+                total_combs = math.comb(n_all, n_mut)
                 if total_combs <= n_perm:
-                    cnt = 0
-                    for comb in itertools.combinations(all_mice, len(mut_mice)):
-                        tp = _interaction_perm_t(
-                            cell_df, set(comb), ref_region, target_region, group_col, region_col
-                        )
-                        if np.isfinite(tp) and tp >= t_obs - 1e-12:
-                            cnt += 1
-                    perm_p = float(cnt / total_combs)
-                    perm_exact = True
-                    actual_perm = total_combs
+                    masks = np.zeros((total_combs, n_all), dtype=np.float64)
+                    for row_i, comb in enumerate(itertools.combinations(range(n_all), n_mut)):
+                        masks[row_i, list(comb)] = 1.0
+                    t_all = _vec_interaction_perm_t(masks, m_idx, is_t, vals)
+                    valid_t = t_all[np.isfinite(t_all)]
+                    if valid_t.size > 0:
+                        perm_p = float(np.sum(valid_t >= t_obs - 1e-12) / valid_t.size)
+                        perm_exact = True
+                        actual_perm = int(valid_t.size)
                 else:
                     rng = np.random.default_rng(perm_seed + g_idx)
-                    cnt = 0
-                    valid_draws = 0
-                    all_arr = np.array(all_mice, dtype=object)
-                    for _ in range(n_perm):
-                        chosen = set(rng.choice(all_arr, size=len(mut_mice), replace=False).tolist())
-                        tp = _interaction_perm_t(
-                            cell_df, chosen, ref_region, target_region, group_col, region_col
-                        )
-                        if np.isfinite(tp):
-                            valid_draws += 1
-                            if tp >= t_obs - 1e-12:
-                                cnt += 1
-                    if valid_draws > 0:
-                        perm_p = float((1 + cnt) / (valid_draws + 1))
-                        actual_perm = valid_draws
+                    idx = np.argpartition(rng.random((n_perm, n_all)), n_mut, axis=1)[:, :n_mut]
+                    masks = np.zeros((n_perm, n_all), dtype=np.float64)
+                    masks[np.arange(n_perm)[:, None], idx] = 1.0
+                    t_all = _vec_interaction_perm_t(masks, m_idx, is_t, vals)
+                    valid_t = t_all[np.isfinite(t_all)]
+                    if valid_t.size > 0:
+                        cnt = int(np.sum(valid_t >= t_obs - 1e-12))
+                        perm_p = float((1 + cnt) / (valid_t.size + 1))
+                        actual_perm = int(valid_t.size)
 
         out[g] = {
             "interaction_beta": float(res_obj.params[term]),

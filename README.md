@@ -50,6 +50,9 @@ cd /home/matta/projects/asd-celltype-classifier
 
 # Stage 2.5: Hardened MixedLM + 5,000 mouse permutations, rate-invariant CCG audit, & population prior decoding
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/asd-celltype --config configs/step2_5.yaml run-stage2-5
+
+# Stage 2.6: Behavioral subjective-prior modeling & pre-registered 12-contrast panel
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/asd-celltype --config configs/step2_6.yaml run-stage2-6
 ```
 
 ## Step 2.2 Results: VC28 + Visual Behavior `v0.5.0` & Tiered IBL WT Validation (`reports/step2_2/`)
@@ -187,4 +190,20 @@ Stage 2.5 re-analyzed all cached Stage 2.4b spike trains, trial tables, `2,307` 
      - `Shank3B`: nominal `Frontal_All PV` `lvr` elevation (`beta = +0.0774, perm_p = 4.60e-2`, `strict` matched) and `wf_raw` nominal `MOs INH zero_contrast` shift (`perm_p = 0.076`).
    - **`Cntnap2 INH_CCG` Boundary Audit**: On strict `INH_CCG` waveforms (`n = 23` `Cntnap2`), hardened contrasts showed no significant kinetic drift (`wf_duration_ms beta = +0.1237, perm_p = 0.705`; `wf_repolarization_slope beta = -0.591, perm_p = 0.888`), supporting broad `INH` + subtype reporting (`Visual PV = 2.18%` vs `7.34%` WT, `Visual INH = 10.65%` vs `16.99%` WT).
 - See [reports/step2_5/stage2_5_results.json](reports/step2_5/stage2_5_results.json), [summary_tables.md](reports/step2_5/summary_tables.md), [stage2_5_synaptic_efficacy_audit.png](reports/step2_5/stage2_5_synaptic_efficacy_audit.png), [stage2_5_population_prior_decoding.png](reports/step2_5/stage2_5_population_prior_decoding.png), and [stage2_5_unit_axis_and_firing_hardened.png](reports/step2_5/stage2_5_unit_axis_and_firing_hardened.png).
+
+## Stage 2.6 Results: Behavioral Subjective-Prior Decoding & Pre-Registered 12-Contrast Panel (`reports/step2_6/`)
+
+Stage 2.6 fitted per-mouse causal trial-history subjective-prior models (`action` and motor-free `stimulus-side` exponential kernels) across `51` mice / `140` cortical sessions (`4,746` decoding rows), eliminated the 1-row-per-probe `mixedlm_nested` collinearity bug (adding a `0.20×–5.0×` Hessian SE sanity guard in `mixed_effects.py`), and tested a pre-registered 12-contrast confirmatory panel (`Visual`, `Frontal` × `EXC`, `INH` × 3 genotypes) against `200` forward-simulated behavioral pseudosessions:
+
+1. **Behavioral Subjective-Prior Fits (`51` Mice)**:
+   - Every strain showed strong positive action-kernel log-likelihood gain over no-prior psychometric fits (`act_delta_ll_per_trial`: `WT = +0.0487`, `Fmr1 = +0.0452`, `Cntnap2 = +0.0758`, `Shank3B = +0.0584` nats/trial; `act_alpha = 0.200–0.303`, `act_beta_prior = +3.22 to +6.04`, empirical `0%`-contrast bias shift = `+0.193 to +0.255`), consistently outperforming the stimulus-only kernel (`+0.0132 to +0.0248` nats/trial).
+   - Across `21` mutant-vs-WT behavioral contrasts, `0/21` reached `perm_p < 0.05` (`min perm_p = 0.0868`, `min perm_q = 0.774`).
+2. **Pre-Registered 12-Contrast Confirmatory Panel (`prestim_act delta_r`, `mm_raw` & `wf_raw`)**:
+   - **Confirmatory Outcome**: **`0/12`** reached BH-FDR (`min perm_q_12 = 0.8326`, `min q_12 = 0.9705`), with clean agreement between asymptotic Wald `p` and mouse permutation `perm_p` (`Visual EXC Fmr1`: `p = 0.964, perm_p = 0.772`).
+   - Closest trend: `Frontal EXC` in **`Shank3B`** (`mm_raw beta = -0.0526 ± 0.0320, perm_p = 0.0694, perm_q_12 = 0.8326`, replicated under `wf_raw`: `beta = -0.0550, perm_p = 0.0334`, `7 mut / 11 WT` mice).
+   - In WT mice (`0%`-contrast `INH`), `Frontal` exceeded `Visual` subjective-prior decoding (`+0.1133 (23.1% sig)` vs `-0.1132 (0.0% sig)`, `perm_p = 4.20e-3`), though overall `prestim_act` subjective-prior decoding had lower SNR in Visual (`+0.0356`) than Stage 2.5 objective blocks (`+0.0583`).
+3. **Secondary Panels (`0` Perm-FDR Hits; `min perm_q = 0.615–0.824`)**:
+   - **`Region × Genotype` Interactions**: `0/12` nominal (`perm_p < 0.05`) hits.
+   - **Nominal Secondary Exploratory Leads (`perm_p < 0.05`, unadjusted)**: `Visual INH side_ctrl_act Shank3B` (`beta = +0.1021, perm_p = 0.0174`), `Visual INH zero_c_act Cntnap2` (`+0.1943, perm_p = 0.0117`), `MOs EXC zero_c_act Cntnap2` (`+0.1214, perm_p = 0.0140`), `ACA ALL / INH zero_c_act Fmr1` (`-0.1084 / -0.1599, perm_p = 0.0340 / 0.0495`), and `Frontal_All EXC subj_axis_prestim_stim_delta_r Cntnap2` (`-0.0149, perm_p = 0.0054`); paired `ACA prestim_stim` `INH - EXC_matched = +0.0994` in `Cntnap2` (`signflip_p = 0.0320`), `ACA prestim_act` `vs_wt = -0.1157` in `Shank3B` (`perm_p = 0.0397`); exploratory `VIP`: `Frontal_All Cntnap2` (`beta = +0.0515, perm_p = 0.0433`).
+- See [reports/step2_6/stage2_6_results.json](reports/step2_6/stage2_6_results.json), [summary_tables.md](reports/step2_6/summary_tables.md), [stage2_6_behavior_subjective_prior.png](reports/step2_6/stage2_6_behavior_subjective_prior.png), [stage2_6_confirmatory_12_panel.png](reports/step2_6/stage2_6_confirmatory_12_panel.png), and [stage2_6_controls_and_unit_axes.png](reports/step2_6/stage2_6_controls_and_unit_axes.png).
 
