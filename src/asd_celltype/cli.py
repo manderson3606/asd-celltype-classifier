@@ -39,6 +39,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("run-stage2-4b", help="Run Gate 2.4b-1 integrity audit and Gate 2.4b-2 neurobiology analyses")
     sub.add_parser("run-stage2-5", help="Run Stage 2.5 hardened inference, rate-invariant CCG audit, & population prior decoding")
     sub.add_parser("run-stage2-6", help="Run Stage 2.6 behavioral subjective-prior modeling & 12-contrast panel")
+    sub.add_parser("run-stage2-7", help="Run Stage 2.7 stimulus kernels, 2D heatmaps, & EXC*INH interactions")
     return parser
 
 
@@ -180,6 +181,12 @@ def main(argv: list[str] | None = None) -> int:
         from asd_celltype.validation.stage2_6_runner import run_stage2_6
 
         run_stage2_6(cfg)
+        return 0
+
+    if args.command == "run-stage2-7":
+        from asd_celltype.validation.stage2_7_runner import run_stage2_7
+
+        run_stage2_7(cfg)
         return 0
 
     parser.error(f"Unknown command: {args.command}")

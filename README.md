@@ -53,6 +53,9 @@ OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/asd-celltype --config configs
 
 # Stage 2.6: Behavioral subjective-prior modeling & pre-registered 12-contrast panel
 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/asd-celltype --config configs/step2_6.yaml run-stage2-6
+
+# Stage 2.7: Stimulus kernels, 2D neuronal heatmaps, & EXC*INH cross-correlation / modulation
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/asd-celltype --config configs/step2_7.yaml run-stage2-7
 ```
 
 ## Step 2.2 Results: VC28 + Visual Behavior `v0.5.0` & Tiered IBL WT Validation (`reports/step2_2/`)
@@ -206,4 +209,17 @@ Stage 2.6 fitted per-mouse causal trial-history subjective-prior models (`action
    - **`Region × Genotype` Interactions**: `0/12` nominal (`perm_p < 0.05`) hits.
    - **Nominal Secondary Exploratory Leads (`perm_p < 0.05`, unadjusted)**: `Visual INH side_ctrl_act Shank3B` (`beta = +0.1021, perm_p = 0.0174`), `Visual INH zero_c_act Cntnap2` (`+0.1943, perm_p = 0.0117`), `MOs EXC zero_c_act Cntnap2` (`+0.1214, perm_p = 0.0140`), `ACA ALL / INH zero_c_act Fmr1` (`-0.1084 / -0.1599, perm_p = 0.0340 / 0.0495`), and `Frontal_All EXC subj_axis_prestim_stim_delta_r Cntnap2` (`-0.0149, perm_p = 0.0054`); paired `ACA prestim_stim` `INH - EXC_matched = +0.0994` in `Cntnap2` (`signflip_p = 0.0320`), `ACA prestim_act` `vs_wt = -0.1157` in `Shank3B` (`perm_p = 0.0397`); exploratory `VIP`: `Frontal_All Cntnap2` (`beta = +0.0515, perm_p = 0.0433`).
 - See [reports/step2_6/stage2_6_results.json](reports/step2_6/stage2_6_results.json), [summary_tables.md](reports/step2_6/summary_tables.md), [stage2_6_behavior_subjective_prior.png](reports/step2_6/stage2_6_behavior_subjective_prior.png), [stage2_6_confirmatory_12_panel.png](reports/step2_6/stage2_6_confirmatory_12_panel.png), and [stage2_6_controls_and_unit_axes.png](reports/step2_6/stage2_6_controls_and_unit_axes.png).
+
+## Stage 2.7 Results: Stimulus-Response Kernels, 2D Colored Neuronal Images, & `EXC × INH` Kernel Interactions (`reports/step2_7/`)
+
+Stage 2.7 computed trial-aligned stimulus-response kernels (`[-0.20, +0.40 s]`, `10 ms` & `2 ms` resolution), `9 × 60` hemisphere-aligned contrast × time surfaces, `EXC`-kernel ★ `INH`-spike lag cross-correlations (`[-100, +100 ms]`), contrast-matched shift-corrected `40 × 40` JPSTHs, and inhibitory-conditioned `EXC` response kernels across **`5,675` units** (`1,684` Visual, `3,991` Frontal across `49` mice; `552` probe interaction rows):
+
+1. **Permutation BH-FDR Significant Finding (`perm_q < 0.05`) — Elevated Pre-Stimulus `SST`/`INH → Early EXC` Gain Coupling in `Fmr1` Frontal Cortex (Family 3, `72` tests)**:
+   - **`Frontal SST pre_inh_mod_early_exc` (`Fmr1` vs. `WT`)**: **`beta = +0.2034 ± 0.0479`, `p = 2.21e-5`, `perm_p = 2.00e-4`, `perm_q = 0.0144`** (`WT mean = +0.1215` across `9` mice vs. `Fmr1 = +0.3245` across `11` mice; replicated under firing-rate-free `wf_raw`, `perm_p = 0.0178`).
+   - Converges across frontal inhibitory classes in `Fmr1`: `Frontal INH` (`WT = +0.1875` vs. `Fmr1 = +0.3408`, `beta = +0.1545, perm_p = 2.20e-3`, `wf_raw perm_p = 2.40e-3`) and `Frontal PV` (`WT = +0.1933` vs. `Fmr1 = +0.3757`, `beta = +0.1828, perm_p = 0.0138`, `wf_raw perm_p = 1.00e-3`), indicating nearly 2× stronger coupling between pre-stimulus inhibitory tone and early `[0.03, 0.12 s]` excitatory surge in `Fmr1` frontal cortex.
+2. **Unadjusted Nominal Trends (`perm_p < 0.05`, `perm_q >= 0.11` across Families 1–3)**:
+   - **Visual `EXC-Kernel ★ PV-Kernel` Lag Shift (`kernel_xcorr_lag_ms`, Family 2 `162` tests, `0` perm-FDR hits)**: `WT` Visual `PV` peaks ahead of `EXC` (`-34.5 ms`, `11` mice), whereas all three ASD strains shift later relative to `EXC`: `Shank3B` (`+4.4 ms, perm_p = 1.83e-3, perm_q = 0.243`), `Cntnap2` (`+4.5 ms, perm_p = 3.00e-3, perm_q = 0.243`), and `Fmr1` (`+19.0 ms, perm_p = 8.06e-3`, `wf_raw perm_p = 1.40e-3`).
+   - **`Shank3B` Frontal Kinetics & Late Inhibitory Suppression**: Faster `Frontal EXC peak_latency_ms` (`149.5 -> 122.8 ms, perm_p = 1.40e-3`, `wf_raw perm_p = 4.00e-3`), narrower `fwhm_ms` (`132.5 -> 111.4 ms, perm_p = 0.0110`), and stronger late-response suppression following early `INH`/`SST` spiking (`Frontal INH high_minus_low_early_inh_late_z`: `WT = +1.866` vs. `Shank3B = +0.330, perm_p = 4.60e-3`, `wf_raw perm_p = 0.0168`).
+   - **`Cntnap2` Frontal Early Hyper-Response & Residual Coupling**: Higher `Frontal EXC evoked_early_z` (`+0.633 -> +2.099, perm_p = 0.0142`, `wf_raw perm_p = 9.00e-3`), higher shift-corrected `Frontal INH jpsth_diag_evoked` (`+0.184 -> +0.278, perm_p = 0.0360`, `wf_raw perm_p = 0.0172`), and elevated `resid_xcorr_fb_evoked` (`perm_p = 0.0380`, `wf_raw perm_p = 0.0230`).
+- See [reports/step2_7/stage2_7_results.json](reports/step2_7/stage2_7_results.json), [summary_tables.md](reports/step2_7/summary_tables.md), and 2D colored figures: [stage2_7_2d_neuron_response_heatmaps.png](reports/step2_7/stage2_7_2d_neuron_response_heatmaps.png), [stage2_7_2d_contrast_time_kernels.png](reports/step2_7/stage2_7_2d_contrast_time_kernels.png), [stage2_7_2d_contrast_time_kernels_frontal.png](reports/step2_7/stage2_7_2d_contrast_time_kernels_frontal.png), [stage2_7_exc_inh_kernel_xcorr_jpsth.png](reports/step2_7/stage2_7_exc_inh_kernel_xcorr_jpsth.png), and [stage2_7_inh_modulated_exc_kernels.png](reports/step2_7/stage2_7_inh_modulated_exc_kernels.png).
 

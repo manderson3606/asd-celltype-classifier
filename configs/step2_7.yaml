@@ -1,0 +1,20 @@
+# Stage 2.7 Configuration: Stimulus Kernels, 2D Neuronal Heatmaps, & EXC x INH Interactions
+
+paths:
+  derived_dir: /mnt/dilithion/datasets/asd-celltype-classifier/derived
+  ibl_cache_dir: /mnt/dilithion/datasets/asd-celltype-classifier/ibl_cache
+  asd_units_file: ibl_asd_all_ctx_units.parquet
+  stage2_7_units_file: ibl_asd_stage2_7_unit_kernels.parquet
+  stage2_7_probes_file: ibl_asd_stage2_7_probe_interactions.parquet
+  stage2_7_arrays_file: ibl_asd_stage2_7_kernel_arrays.npz
+  reports_dir: reports/step2_7
+
+stats:
+  high_conf_prob: 0.70
+  fdr_alpha: 0.05
+  min_units_per_cell_group: 12
+  min_mice_per_group: 4
+  min_probes_per_group: 4
+  min_mice_probe_group: 3
+  n_permutations: 5000
+  perm_seed: 42
