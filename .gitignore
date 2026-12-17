@@ -28,3 +28,7 @@ build/
 *.log
 .DS_Store
 .env
+
+# Stage 2.7+ reports reserved for separate paper
+reports/step2_7/
+reports/step2_8/
