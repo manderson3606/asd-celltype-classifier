@@ -1,11 +1,19 @@
 .PHONY: pdf clean overleaf-zip
 
 pdf:
-	latexmk -pdf -interaction=nonstopmode main.tex
+	@if command -v latexmk >/dev/null 2>&1; then \
+		latexmk -pdf -interaction=nonstopmode main.tex; \
+	elif command -v tectonic >/dev/null 2>&1; then \
+		tectonic --keep-logs main.tex; \
+	else \
+		echo "Error: neither latexmk nor tectonic is installed." >&2; exit 1; \
+	fi
 
 clean:
-	latexmk -C
-	rm -f main.bbl main.blg overleaf_bundle.zip
+	@if command -v latexmk >/dev/null 2>&1; then \
+		latexmk -C; \
+	fi
+	rm -f main.aux main.log main.bbl main.blg main.out main.xdv main.pdf overleaf_bundle.zip
 
 overleaf-zip:
 	cd .. && zip -r manuscript/overleaf_bundle.zip \

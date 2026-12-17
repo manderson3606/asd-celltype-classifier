@@ -12,16 +12,20 @@
 \usepackage{array}
 \usepackage{xcolor}
 \usepackage{seqsplit}
-\usepackage[htt]{hyphenat}
+\PassOptionsToPackage{hyphens}{url}
 \usepackage{microtype}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{setspace}
 \usepackage{lineno}
 \usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+\makeatletter
+\g@addto@macro{\UrlBreaks}{\do\_\do\.\do\;\do\/\do\-}
+\makeatother
 
 % Look up figure PNGs relative to repository root when compiled from manuscript/
 \graphicspath{{../}{./}}
 \setstretch{1.12}
+\setlength{\emergencystretch}{1.5em}
 
 \newcommand{\zenodoVersionDOI}{10.5281/zenodo.25345325}
 \newcommand{\zenodoConceptDOI}{10.5281/zenodo.25345324}
@@ -143,19 +147,19 @@ Before unblinding any ASD genotype, we executed a pre-specified \textbf{Blinded 
 
 \begin{figure}[p]
 \centering
-\begin{subfigure}[t]{0.49\textwidth}
+\begin{subfigure}[t]{0.95\textwidth}
   \centering
   \includegraphics[width=\textwidth]{reports/step2_3/nemo_pretraining_curves.png}
-  \caption{Multi-view NEMO + 3-way CORAL pretraining losses.}
-\end{subfigure}\hfill
-\begin{subfigure}[t]{0.49\textwidth}
+  \caption{Multi-view NEMO + 3-way CORAL pretraining losses and linear domain-probe AUCs.}
+\end{subfigure}\\[6pt]
+\begin{subfigure}[t]{0.485\textwidth}
   \centering
   \includegraphics[width=\textwidth]{reports/step2_3/embedding_alignment.png}
   \caption{WT cross-lab embedding alignment across VC, VB, and IBL.}
-\end{subfigure}\\[6pt]
-\begin{subfigure}[t]{0.84\textwidth}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.485\textwidth}
   \centering
-  \includegraphics[width=\textwidth,height=0.42\textheight,keepaspectratio]{reports/step2_3/confusion_matrices.png}
+  \includegraphics[width=\textwidth]{reports/step2_3/confusion_matrices.png}
   \caption{51-mouse Allen LOMO confusion matrices across NEMO and stacked heads.}
 \end{subfigure}
 \caption{\textbf{Multi-view contrastive pretraining (NEMO) and 51-mouse Allen LOMO cross-validation (Step 2.3).} \textbf{(a)} Pretraining dynamics over 35 epochs on 21,184 WT-only cortical units (10,331 Allen VC, 9,021 Allen VB, 1,832 IBL WT): symmetric cross-modal InfoNCE and total loss (left), 3-way CORAL domain penalty and Visual Behavior within-neuron active-vs-passive ACG alignment penalty (middle; final active-vs-passive cosine $= 0.887$, 512-way cross-modal retrieval $\text{top-1} = 0.191$, $\text{top-5} = 0.449$), and 5-fold linear domain-probe AUCs before and after CORAL pretraining (right). \textbf{(b)} Two-dimensional PCA projections of CORAL-aligned 96-dimensional NEMO waveform (left) and 3D ACG (right) embeddings colored by recording domain (top) and by curated Allen ground-truth cell class (3,999 \texttt{EXC}, 125 \texttt{PV}, 320 \texttt{SST}, 45 \texttt{VIP}; bottom). \textbf{(c)} Mouse-grouped 51-mouse Leave-One-Mouse-Out (LOMO) cross-validation confusion matrices (row-normalized) comparing standalone NEMO heads (\texttt{nemo\_wf\_only}, \texttt{nemo\_multimodal\_plus\_depth}) against stacked NEMO+tabular ensembles (\texttt{stacked\_wf\_only}, \texttt{stacked\_multimodal\_plus\_depth}; 4c $\text{macro-}F_1 = 0.754$ calibrated / $0.763$ raw, \texttt{SST} $F_1 = 0.759$, \texttt{VIP} $F_1 = 0.545$, \texttt{VIP} $\text{ROC-AUC} = 0.905$, \texttt{PV vs.\ EXC} $F_1 = 0.816$).}
@@ -164,17 +168,17 @@ Before unblinding any ASD genotype, we executed a pre-specified \textbf{Blinded 
 
 \begin{figure}[p]
 \centering
-\begin{subfigure}[t]{0.49\textwidth}
+\begin{subfigure}[t]{0.88\textwidth}
   \centering
   \includegraphics[width=\textwidth]{reports/step2_4a/inlp_ablation.png}
   \caption{INLP ($k=0\dots 4$) domain debiasing sweep.}
-\end{subfigure}\hfill
-\begin{subfigure}[t]{0.49\textwidth}
+\end{subfigure}\\[6pt]
+\begin{subfigure}[t]{0.96\textwidth}
   \centering
   \includegraphics[width=\textwidth]{reports/step2_4a/frontal_wt_ccg_validation.png}
   \caption{Blinded WT frontal vs.\ visual CCG validation.}
 \end{subfigure}\\[6pt]
-\begin{subfigure}[t]{0.88\textwidth}
+\begin{subfigure}[t]{0.78\textwidth}
   \centering
   \includegraphics[width=\textwidth]{reports/step2_4a/frontal_vs_visual_proportions.png}
   \caption{Predicted class proportions and CCF layer sampling across frontal and visual probes.}
@@ -191,7 +195,7 @@ Before testing any neurobiological hypothesis, we executed a dedicated \textbf{P
 
 Circularity agreement between \texttt{mm\_raw} and firing-rate-free \texttt{wf\_raw} remained stable and high across all four genotypes (\texttt{WT}: $91.2\%$ 4-class / $94.9\%$ broad E:I; \emph{Fmr1}: $92.2\%$ / $94.4\%$; \emph{Cntnap2}: $90.7\%$ / $93.2\%$; \emph{Shank3B}: $91.4\%$ / $94.7\%$; Figure~\ref{fig:integrity}b), confirming no strain-wide divergence between temporal and morphological assignments. To test directly whether any ASD mutation distorted extracellular spike morphology independently of classifier labels, we compared trough-to-peak duration (\texttt{wf\_duration\_ms}), repolarization slope (\texttt{wf\_repolarization\_slope}), and half-width (\texttt{wf\_halfwidth\_ms}) exclusively on CCG-verified \texttt{EXC\_CCG} and \texttt{INH\_CCG} units via mouse-clustered regression (Figure~\ref{fig:integrity}c). Across all 18 genotype-by-feature contrasts, \textbf{$0/18$ reached BH-FDR significance ($\min q = 0.814$)}. Notably, \emph{Cntnap2} \texttt{INH\_CCG} units exhibited the sole marginal nominal trend in the audit---slightly slower repolarization ($\beta = -0.859$, $p = 0.0582$, $q = 0.814$) and broader spike duration ($\beta = +0.056$~ms, $p = 0.0916$, $q = 0.814$), which vanished on \texttt{strict\_lbl1} \texttt{INH\_CCG} mouse permutations (\texttt{wf\_duration\_ms} $\mathrm{perm\_p} = 0.705$, \texttt{wf\_repolarization\_slope} $\mathrm{perm\_p} = 0.888$)---accompanied by a higher proportion of \emph{Cntnap2} \texttt{INH\_CCG} units routed to \texttt{SST} versus \texttt{PV} (27 \texttt{SST} / 8 \texttt{PV}, compared with $12/20$ in \texttt{WT} and $15/25$ in \emph{Shank3B}) and lower predicted \emph{Cntnap2} \texttt{Visual PV} fraction ($2.18\%$ vs.\ $7.34\%$ in \texttt{WT}; L5/L6: $2.55\%$ vs.\ $7.95\%$). Because \emph{Cntnap2} (Caspr2) regulates axonal potassium-channel clustering, this subtle \texttt{PV}/\texttt{SST} boundary sensitivity underscores why all downstream ASD comparisons co-report pooled \texttt{INH} alongside \texttt{PV} and \texttt{SST} and require directional replication on \texttt{wf\_raw}.
 
-Finally, we exported the exact WT-trained pipeline as a self-contained, SHA-256-verified 7.03~MiB archive (\texttt{allen\_to\_ibl\_nemo\_inlp\_v1.tar.gz}) with a standalone \texttt{predict-neuropixels} CLI (\texttt{v0.1.1}; \citealp{Anderson2026Zenodo}) and verified bit-exact parity on a 222-unit IBL probe ($100\%$ class identity on both \texttt{mm\_raw} and \texttt{wf\_raw}, $0.0$ feature delta, and maximum probability delta $9.53 \times 10^{-8}$ / $1.39 \times 10^{-7}$ across $40/40$ passing unit tests).
+Finally, we exported the exact WT-trained pipeline as a self-contained, SHA-256-verified 7.03~MiB archive (\nolinkurl{allen_to_ibl_nemo_inlp_v1.tar.gz}) with a standalone \texttt{predict-neuropixels} CLI (\texttt{v0.1.1}; \citealp{Anderson2026Zenodo}) and verified bit-exact parity on a 222-unit IBL probe ($100\%$ class identity on both \texttt{mm\_raw} and \texttt{wf\_raw}, $0.0$ feature delta, and maximum probability delta $9.53 \times 10^{-8}$ / $1.39 \times 10^{-7}$ across $40/40$ passing unit tests).
 
 \begin{figure}[t]
 \centering
@@ -200,7 +204,7 @@ Finally, we exported the exact WT-trained pipeline as a self-contained, SHA-256-
 \label{fig:integrity}
 \end{figure}
 
-\subsection{Auditing Three Methodological Traps That Generate Spurious ASD Interneuron Hits}
+\subsection{Auditing Three Methodological Traps That Generate Spurious ASD Interneuron Findings}
 
 Unblinding the IBL 2025 Autism cohort and running standard neurophysiology pipelines immediately produced several statistically compelling BH-FDR hits ($q < 0.05$) and strain-convergent trends---each of which proved on systematic audit to be a methodological artifact rather than a biological interneuron defect (Figure~\ref{fig:fp_audit}). Documenting and resolving these three traps (Stage~2.5) fundamentally altered our biological conclusions.
 
@@ -246,13 +250,13 @@ Even among unadjusted nominal leads ($\mathrm{perm\_p} < 0.05$) that replicated 
 
 We next tested whether cell-type-specific encoding of objective block priors (\texttt{probabilityLeft} $\in \{0.2, 0.8\}$, excluding initial $0.5$ unbiased trials) differed across genotypes. Stage~2.4b diagnostics revealed two structural confounds in naive univariate prior tests: first, during stimulus presentation on high-contrast trials, \texttt{probabilityLeft} is $80\%$ correlated with stimulus side (\texttt{contrastLeft} vs.\ \texttt{contrastRight}), confounding visual/motor-side selectivity with prior encoding; second, single-neuron pre-stimulus modulation in IBL is weak ($\sim 3\%\text{--}4\%$ individually significant units), whereas \citet{Noel2025} detected prior shifts via simultaneous population decoding. In Stage~2.5, we therefore corrected pseudoblock generation to match the empirical IBL truncated-exponential $[20, 100]$ block-length hazard (200 pseudosessions per recording) and trained 5-fold cross-validated session-region Ridge population decoders across \texttt{prestim} ($[-0.4, 0.0]$~s), \texttt{zero\_contrast} ($[0.0, 0.2]$~s, $0\%$-contrast trials only), and fold-residualized \texttt{stim\_side\_ctrl} windows, evaluating \texttt{ALL}, \texttt{EXC}, \texttt{INH}, and unit-count-matched \texttt{EXC\_matched} subpopulations (Figure~\ref{fig:prior_controls}a).
 
-In WT mice (\texttt{mm\_raw}), Frontal \texttt{ALL} mean drift-corrected decoding ($\Delta r = \mathrm{obs\_r} - \mathrm{mean}(\mathrm{pseudo\_r})$) consistently exceeded Visual across all three conditions---\texttt{prestim}: $+0.0801$ ($15.0\%$ sessions significant) vs.\ $+0.0583$ ($4.8\%$); \texttt{stim\_side\_ctrl}: $+0.0655$ ($10.0\%$) vs.\ $+0.0249$ ($0.0\%$); and \texttt{zero\_contrast}: $+0.0539$ ($11.1\%$) vs.\ $+0.0240$ ($0.0\%$)---though mouse-level Frontal-minus-Visual contrasts did not reach significance at $n = 11\text{--}13$ WT mice ($\mathrm{perm\_p} = 0.385\text{--}0.736$). Across all genotype population-decoding contrasts ($\min \mathrm{perm\_q} = 0.987$), side-controlled univariate tests (116 tests, $\min \mathrm{perm\_q} = 0.986$), and single-unit projections onto each session's population prior axis (188 tests, $\min \mathrm{perm\_q} = 0.301$), \textbf{0 contrasts passed $\mathrm{perm\_q} < 0.05$}. Two exploratory, \texttt{wf\_raw}-consistent patterns stood out for hypothesis generation: (1) \emph{Fmr1} showed lower pre-stimulus population-prior axis projection specifically in frontal inhibitory cells (\texttt{ACA SST} $\mathrm{perm\_p} = 1.80 \times 10^{-3}$, \texttt{Frontal\_All PV} $\mathrm{perm\_p} = 0.0202$, \texttt{ACA INH} $\mathrm{perm\_p} = 0.0494$---all \texttt{wf\_raw} and \texttt{strict} matched) alongside higher \texttt{Frontal\_All}/\texttt{ACA EXC} \texttt{zero\_contrast} univariate \texttt{z\_absr} ($\mathrm{perm\_p} = 9.40 \times 10^{-3} / 2.46 \times 10^{-2}$); and (2) \emph{Cntnap2} showed an opposite Visual-vs-ACA \texttt{INH} shift under \texttt{stim\_side\_ctrl} (Visual $\beta = -0.0653$, $\mathrm{perm\_p} = 0.0427$ vs.\ \texttt{ACA} $\beta = +0.0806$, $\mathrm{perm\_p} = 0.0476$; paired $\texttt{ACA INH} - \texttt{EXC\_matched} = +0.0926$, $\mathrm{signflip\_p} = 0.032$, $\mathrm{vs\_wt}$ $\mathrm{perm\_p} = 0.065$).
+In WT mice (\texttt{mm\_raw}), Frontal \texttt{ALL} mean drift-corrected decoding ($\Delta r = \mathrm{obs\_r} - \mathrm{mean}(\mathrm{pseudo\_r})$) consistently exceeded Visual across all three conditions---\texttt{prestim}: $+0.0801$ ($15.0\%$ sessions significant) vs.\ $+0.0583$ ($4.8\%$); \nolinkurl{stim_side_ctrl}: $+0.0655$ ($10.0\%$) vs.\ $+0.0249$ ($0.0\%$); and \nolinkurl{zero_contrast}: $+0.0539$ ($11.1\%$) vs.\ $+0.0240$ ($0.0\%$)---though mouse-level Frontal-minus-Visual contrasts did not reach significance at $n = 11\text{--}13$ WT mice ($\mathrm{perm\_p} = 0.385\text{--}0.736$). Across all genotype population-decoding contrasts ($\min \mathrm{perm\_q} = 0.987$), side-controlled univariate tests (116 tests, $\min \mathrm{perm\_q} = 0.986$), and single-unit projections onto each session's population prior axis (188 tests, $\min \mathrm{perm\_q} = 0.301$), \textbf{0 contrasts passed $\mathrm{perm\_q} < 0.05$}. Two exploratory, \texttt{wf\_raw}-consistent patterns stood out for hypothesis generation: (1) \emph{Fmr1} showed lower pre-stimulus population-prior axis projection specifically in frontal inhibitory cells (\texttt{ACA SST} $\mathrm{perm\_p} = 1.80 \times 10^{-3}$, \texttt{Frontal\_All PV} $\mathrm{perm\_p} = 0.0202$, \texttt{ACA INH} $\mathrm{perm\_p} = 0.0494$---all \texttt{wf\_raw} and \texttt{strict} matched) alongside higher \texttt{Frontal\_All}/\texttt{ACA EXC} \nolinkurl{zero_contrast} univariate \texttt{z\_absr} ($\mathrm{perm\_p} = 9.40 \times 10^{-3} / 2.46 \times 10^{-2}$); and (2) \emph{Cntnap2} showed an opposite Visual-vs-ACA \texttt{INH} shift under \nolinkurl{stim_side_ctrl} (Visual $\beta = -0.0653$, $\mathrm{perm\_p} = 0.0427$ vs.\ \texttt{ACA} $\beta = +0.0806$, $\mathrm{perm\_p} = 0.0476$; paired $\texttt{ACA INH} - \texttt{EXC\_matched} = +0.0926$, $\mathrm{signflip\_p} = 0.032$, $\mathrm{vs\_wt}$ $\mathrm{perm\_p} = 0.065$).
 
 \subsection{Pre-Registered Behavioral Subjective-Prior Decoding Confirms Tight Deep-Layer Bounds}
 
 Two legitimate limitations could explain the null objective-block results in Stage~2.5: (i) decoding objective \texttt{probabilityLeft} treats trials on which ASD mice update internal beliefs differently after block switches as label noise, whereas \citet{Noel2025} decoded each animal's latent \emph{subjective} prior fitted from behavior; and (ii) applying BH-FDR across $>400$ tests in Stage~2.5 imposed a severe multiplicity penalty. To resolve both concerns cleanly without post-hoc fishing, we executed \textbf{Stage 2.6}: fitting causal trial-by-trial behavioral subjective-prior models per mouse across all 51 mice with cortical trial tables (140 sessions), pooling simultaneous probes within \texttt{Visual} and \texttt{Frontal} cortex per session to maximize \texttt{INH} decoder neuron counts, and testing a \textbf{pre-registered 12-contrast confirmatory panel} (\texttt{Visual}, \texttt{Frontal} $\times$ \texttt{EXC}, \texttt{INH} $\times$ \emph{Fmr1}, \emph{Cntnap2}, \emph{Shank3B}) on pre-stimulus action-kernel prior decoding (\texttt{prestim\_act} $\Delta r$).
 
-Causal exponential action-kernel psychometric models (\texttt{p\_subj\_action}) converged on $100\%$ of mice (14 WT, 13 \emph{Fmr1}, 11 \emph{Cntnap2}, 13 \emph{Shank3B}) and delivered substantial log-likelihood gains over zero-prior psychometric baselines in every genotype (\texttt{act\_delta\_ll\_per\_trial}: $\texttt{WT} = +0.0487$, \emph{Fmr1} $= +0.0452$, \emph{Cntnap2} $= +0.0758$, \emph{Shank3B} $= +0.0584$~nats/trial; learning rate $\texttt{act\_alpha} = 0.200\text{--}0.303$, prior weight $\texttt{act\_beta\_prior} = +3.22\text{ to }+6.04$, and $0\%$-contrast block bias shift $= +0.193\text{ to }+0.255$; Figure~\ref{fig:subj_panel}a), consistently outperforming stimulus-history-only kernels (\texttt{p\_subj\_stim}: $+0.0132\text{ to }+0.0248$~nats/trial). Comparing behavioral parameters across genotypes yielded \textbf{$0/21$ mutant-vs-WT contrasts at $\mathrm{perm\_p} < 0.05$} ($\min \mathrm{perm\_p} = 0.0868$, $\min \mathrm{perm\_q} = 0.774$), demonstrating comparable trial-history prior weighting across WT and all three ASD strains in the recorded cortical cohort (noting three individual outlier mice---\emph{Cntnap2} \texttt{CSP001} with $\texttt{act\_beta\_prior} = -10.0$, \emph{Shank3B} \texttt{SH014} with $\texttt{act\_alpha} = 0.923$ and missing $0\%$-contrast shift, and \emph{Shank3B} \texttt{SH008} with $0\%$-contrast bias shift $= +0.813$---that widened group error bars without affecting medians or permutation ranks).
+Causal exponential action-kernel psychometric models (\texttt{p\_subj\_action}) converged on $100\%$ of mice (14 WT, 13 \emph{Fmr1}, 11 \emph{Cntnap2}, 13 \emph{Shank3B}) and delivered substantial log-likelihood gains over zero-prior psychometric baselines in every genotype (\nolinkurl{act_delta_ll_per_trial}: $\texttt{WT} = +0.0487$, \emph{Fmr1} $= +0.0452$, \emph{Cntnap2} $= +0.0758$, \emph{Shank3B} $= +0.0584$~nats/trial; learning rate \texttt{act\_alpha} $= 0.200\text{--}0.303$, prior weight \nolinkurl{act_beta_prior} $= +3.22\text{ to }+6.04$, and $0\%$-contrast block bias shift $= +0.193\text{ to }+0.255$; Figure~\ref{fig:subj_panel}a), consistently outperforming stimulus-history-only kernels (\texttt{p\_subj\_stim}: $+0.0132\text{ to }+0.0248$~nats/trial). Comparing behavioral parameters across genotypes yielded \textbf{$0/21$ mutant-vs-WT contrasts at $\mathrm{perm\_p} < 0.05$} ($\min \mathrm{perm\_p} = 0.0868$, $\min \mathrm{perm\_q} = 0.774$), demonstrating comparable trial-history prior weighting across WT and all three ASD strains in the recorded cortical cohort (noting three individual outlier mice---\emph{Cntnap2} \texttt{CSP001} with \nolinkurl{act_beta_prior} $= -10.0$, \emph{Shank3B} \texttt{SH014} with \texttt{act\_alpha} $= 0.923$ and missing $0\%$-contrast shift, and \emph{Shank3B} \texttt{SH008} with $0\%$-contrast bias shift $= +0.813$---that widened group error bars without affecting medians or permutation ranks).
 
 Decoding continuous \texttt{p\_subj\_action} from cortical spike counts underscored the necessity of pseudosession controls (Figure~\ref{fig:prior_controls}b). Because slow choice autocorrelation strongly inflates raw correlations, WT \texttt{ALL prestim\_act} raw out-of-fold correlations averaged $\mathrm{obs\_r} = 0.287$ in Visual and $0.351$ in Frontal cortex, but shrank to modest drift-corrected gains over 200 IBL pseudosessions ($\Delta r = +0.0356$ [$14.3\%$ sig] Visual, $+0.0717$ [$20.0\%$ sig] Frontal; \texttt{EXC}: $+0.0484$ Visual / $+0.0704$ Frontal; \texttt{INH}: $+0.0079$ Visual / $+0.0220$ Frontal).
 
@@ -359,22 +363,22 @@ Finally, our Stage~2.4b--2.6 audit provides a concrete, reusable four-point chec
 \subsection{Datasets, Access, and Quality Control}
 
 \subsubsection*{Allen Brain Observatory Reference Cohort}
-Training and contrastive pretraining data were drawn exclusively from neurotypical mice across two public Allen Institute Neuropixels 1.0 surveys hosted on AWS Open Data (\texttt{s3://allen-brain-observatory}, \texttt{us-west-2}) \citep{Siegle2021}: (i) \textbf{Allen Visual Coding -- Neuropixels}, comprising all 28 transgenic Cre;Ai32 sessions (8 \texttt{Pvalb-IRES-Cre/wt;Ai32}, 12 \texttt{Sst-IRES-Cre/wt;Ai32}, and 8 \texttt{Vip-IRES-Cre/wt;Ai32}; one session per mouse, spanning 18 \texttt{brain\_observatory\_1.1} and 10 \texttt{functional\_connectivity} sessions; 58 sessions total in the release), and (ii) \textbf{Allen Visual Behavior -- Neuropixels (\texttt{v0.5.0} manifest)}, comprising 23 unique Cre;Ai32 mice (12 \texttt{Sst-IRES-Cre/wt;Ai32} and 11 \texttt{Vip-IRES-Cre/wt;Ai32}; one recording session per unique mouse selected via versioned \texttt{v0.5.0} NWB URLs, which resolve an earlier $2\times$ waveform/LFP amplitude scaling discrepancy). Session NWB files were streamed directly via S3/HTTPS and read using \texttt{h5py} without requiring legacy \texttt{allensdk} dependency pins. For each probe, spike-band sampling rates were read from \texttt{probes.csv} (with a 30,000.0~Hz fallback applied for a single metadata entry recording 0.0~Hz on \texttt{session 839557629}, \texttt{probeC}). Local 32-channel waveform neighborhoods surrounding each unit's \texttt{peak\_channel\_id} were mapped through \texttt{channels.csv} and filtered to isocortical structures using Allen Common Coordinate Framework (CCFv3) acronyms.
+Training and contrastive pretraining data were drawn exclusively from neurotypical mice across two public Allen Institute Neuropixels 1.0 surveys hosted on AWS Open Data (\nolinkurl{s3://allen-brain-observatory}, \texttt{us-west-2}) \citep{Siegle2021}: (i) \textbf{Allen Visual Coding -- Neuropixels}, comprising all 28 transgenic Cre;Ai32 sessions (8 \nolinkurl{Pvalb-IRES-Cre/wt;Ai32}, 12 \nolinkurl{Sst-IRES-Cre/wt;Ai32}, and 8 \nolinkurl{Vip-IRES-Cre/wt;Ai32}; one session per mouse, spanning 18 \nolinkurl{brain_observatory_1.1} and 10 \nolinkurl{functional_connectivity} sessions; 58 sessions total in the release), and (ii) \textbf{Allen Visual Behavior -- Neuropixels (\texttt{v0.5.0} manifest)}, comprising 23 unique Cre;Ai32 mice (12 \nolinkurl{Sst-IRES-Cre/wt;Ai32} and 11 \nolinkurl{Vip-IRES-Cre/wt;Ai32}; one recording session per unique mouse selected via versioned \texttt{v0.5.0} NWB URLs, which resolve an earlier $2\times$ waveform/LFP amplitude scaling discrepancy). Session NWB files were streamed directly via S3/HTTPS and read using \texttt{h5py} without requiring legacy \texttt{allensdk} dependency pins. For each probe, spike-band sampling rates were read from \texttt{probes.csv} (with a 30,000.0~Hz fallback applied for a single metadata entry recording 0.0~Hz on \texttt{session 839557629}, \texttt{probeC}). Local 32-channel waveform neighborhoods surrounding each unit's \nolinkurl{peak_channel_id} were mapped through \texttt{channels.csv} and filtered to isocortical structures using Allen Common Coordinate Framework (CCFv3) acronyms.
 
 Units were restricted to quality-passing cortical units (\texttt{units/quality == "good"} after byte decoding, filtered by \texttt{isi\_violations <= 0.5}, \texttt{amplitude\_cutoff <= 0.25}, \texttt{presence\_ratio >= 0.8}, and \texttt{firing\_rate >= 0.1}~Hz). Across all 51 Allen mice, 20,257 good cortical units were extracted; removing 905 positive-going axonal spikes (defined by positive peak-polarity waveforms whose maximum positive excursion exceeded the negative trough magnitude) yielded 19,352 curated negative-spike cortical units (10,331 Visual Coding, 9,021 Visual Behavior).
 
 \subsubsection*{International Brain Laboratory (IBL) 2025 Autism Cohort}
-Target recordings were obtained from the public IBL 2025 Autism data release (\texttt{2025\_Q3\_Noel\_et\_al\_Autism}, AWS \texttt{s3://ibl-brain-wide-map-public}, \texttt{us-east-1}; Figshare DOI \texttt{10.6084/m9.figshare.30024880}; \citealp{Noel2025}), using the public \texttt{cache.zip} tables and \texttt{\{stem\}.\{did\}.\{ext\}} S3 file paths without requiring Alyx credentials. Subjects were mapped to genotypes by standardized subject prefixes (\texttt{NYU-*} $\to$ \texttt{WT} \texttt{C57BL/6J}, \texttt{FMR*} $\to$ \emph{Fmr1}, \texttt{CSP*} $\to$ \emph{Cntnap2}, \texttt{SH*} $\to$ \emph{Shank3B}). Across the 170 unique sessions containing cortical trajectories, 320 cortical probe entries (0 probe download errors; 4 sessions lacking behavioral trial tables) were audited and deduplicated across 11 dual-sorted \texttt{(eid, probe)} entries (\texttt{alf/probeXX} vs.\ \texttt{alf/probeXX/pykilosort}) to 309 unique cortical probes (91 \emph{Fmr1}, 86 \texttt{WT}, 66 \emph{Cntnap2}, 66 \emph{Shank3B}).
+Target recordings were obtained from the public IBL 2025 Autism data release (\nolinkurl{2025_Q3_Noel_et_al_Autism}, AWS \nolinkurl{s3://ibl-brain-wide-map-public}, \texttt{us-east-1}; Figshare DOI \href{https://doi.org/10.6084/m9.figshare.30024880}{\nolinkurl{10.6084/m9.figshare.30024880}}; \citealp{Noel2025}), using the public \texttt{cache.zip} tables and \texttt{\{stem\}.\{did\}.\{ext\}} S3 file paths without requiring Alyx credentials. Subjects were mapped to genotypes by standardized subject prefixes (\texttt{NYU-*} $\to$ \texttt{WT} \texttt{C57BL/6J}, \texttt{FMR*} $\to$ \emph{Fmr1}, \texttt{CSP*} $\to$ \emph{Cntnap2}, \texttt{SH*} $\to$ \emph{Shank3B}). Across the 170 unique sessions containing cortical trajectories, 320 cortical probe entries (0 probe download errors; 4 sessions lacking behavioral trial tables) were audited and deduplicated across 11 dual-sorted \texttt{(eid, probe)} entries (\nolinkurl{alf/probeXX} vs.\ \nolinkurl{alf/probeXX/pykilosort}) to 309 unique cortical probes (91 \emph{Fmr1}, 86 \texttt{WT}, 66 \emph{Cntnap2}, 66 \emph{Shank3B}).
 
 Four dataset-specific integrity guards were enforced prior to feature extraction:
 \begin{enumerate}
-  \item \textbf{Cluster-ID Indexing:} Per-cluster waveforms, peak channels, and spike arrays (\texttt{clusters.channels}, \texttt{clusters.waveforms}, \texttt{clusters.waveformsChannels}) were indexed strictly by \texttt{cluster\_id} rather than metric-table row position to prevent silent scrambling on probes where metric-table row counts differed from total cluster counts (e.g., \texttt{NYU-50}, \texttt{06446c29}).
-  \item \textbf{Corrupted CCF Array Exclusion:} Probes whose CCF channel-annotation arrays (\texttt{channels.brainLocationIds\_ccf\_2017}) had length mismatches (192 entries versus 384 \texttt{localCoordinates} sites) were excluded.
+  \item \textbf{Cluster-ID Indexing:} Per-cluster waveforms, peak channels, and spike arrays (\nolinkurl{clusters.channels}, \nolinkurl{clusters.waveforms}, \nolinkurl{clusters.waveformsChannels}) were indexed strictly by \texttt{cluster\_id} rather than metric-table row position to prevent silent scrambling on probes where metric-table row counts differed from total cluster counts (e.g., \texttt{NYU-50}, \texttt{06446c29}).
+  \item \textbf{Corrupted CCF Array Exclusion:} Probes whose CCF channel-annotation arrays (\nolinkurl{channels.brainLocationIds_ccf_2017}) had length mismatches (192 entries versus 384 \texttt{localCoordinates} sites) were excluded.
   \item \textbf{Top-15 Headstage-Dropout Masking:} To account for the documented IBL Autism headstage dropout affecting the uppermost 10--15 probe channels, the top 15 sites were masked using the union of highest vertical coordinate and highest raw channel index (\texttt{top\_by\_y | top\_by\_raw}), and units whose peak channel fell within the masked zone were excluded.
   \item \textbf{Voltage Scaling \& Polarity Filtering:} IBL template waveforms stored in Volts were converted to microvolts ($\times 10^6$), and positive-going axonal spikes were excluded identically to Allen.
 \end{enumerate}
 
-To evaluate sensitivity to IBL spike-sorting amplitude thresholds (which preferentially filter out small-soma L2/3 interneurons), all IBL analyses were extracted across two nested quality tiers: (i) \textbf{\texttt{strict\_lbl1}} ($\texttt{label} == 1.0$; 4,295 negative-spike cortical units across all four genotypes), and (ii) \textbf{\texttt{strict\_plus\_rp\_amp35}} (primary expanded tier: $\texttt{label} == 1.0$ or $[\texttt{label} \ge 0.66 \land \texttt{slidingRP\_viol} \ge 0.5 \land \texttt{amp\_median} \ge 35~\mu\text{V}]$; 7,152 negative-spike cortical units across 52 mice and 222 valid probes: \texttt{WT} 1,832 / 14 mice / 66 probes, \emph{Fmr1} 1,837 / 13 mice / 68 probes, \emph{Cntnap2} 1,722 / 11 mice / 46 probes, \emph{Shank3B} 1,761 / 14 mice / 42 probes). Blinded WT validation in Stages~2.1--2.4a used 44 WT visual insertions (24--30 yielding 518 expanded / 288 strict units across 13 WT mice) and 25 WT frontal probes (12 WT mice; 991 expanded / 684 strict units; \texttt{wt\_prefrontal\_mos} subset \texttt{ACA, PL, ILA, MOs, ORB, FRP}: 827 expanded units across 21 probes).
+To evaluate sensitivity to IBL spike-sorting amplitude thresholds (which preferentially filter out small-soma L2/3 interneurons), all IBL analyses were extracted across two nested quality tiers: (i) \textbf{\texttt{strict\_lbl1}} ($\texttt{label} == 1.0$; 4,295 negative-spike cortical units across all four genotypes), and (ii) \textbf{\nolinkurl{strict_plus_rp_amp35}} (primary expanded tier: $\texttt{label} == 1.0$ or $[\texttt{label} \ge 0.66 \land \texttt{slidingRP\_viol} \ge 0.5 \land \texttt{amp\_median} \ge 35~\mu\text{V}]$; 7,152 negative-spike cortical units across 52 mice and 222 valid probes: \texttt{WT} 1,832 / 14 mice / 66 probes, \emph{Fmr1} 1,837 / 13 mice / 68 probes, \emph{Cntnap2} 1,722 / 11 mice / 46 probes, \emph{Shank3B} 1,761 / 14 mice / 42 probes). Blinded WT validation in Stages~2.1--2.4a used 44 WT visual insertions (24--30 yielding 518 expanded / 288 strict units across 13 WT mice) and 25 WT frontal probes (12 WT mice; 991 expanded / 684 strict units; \nolinkurl{wt_prefrontal_mos} subset \texttt{ACA, PL, ILA, MOs, ORB, FRP}: 827 expanded units across 21 probes).
 
 \subsection{Ground-Truth Cell-Type Curation and Monosynaptic Cross-Correlograms}
 
@@ -386,7 +390,7 @@ Short-latency pairwise CCGs were computed across all simultaneously recorded cor
 
 In the 51-mouse Allen reference cohort, combining short-latency optotagging with \texttt{EXC\_CCG} excitatory verification yielded 4,489 curated labeled units (3,999 \texttt{EXC} [2,178 VC, 1,821 VB], 320 \texttt{SST} [63 VC, 257 VB], 125 \texttt{PV} [125 VC, 0 VB], and 45 \texttt{VIP} [16 VC, 29 VB]) plus 14,863 unlabeled units. In the IBL 2025 Autism cohort, the identical CCG pipeline extracted 2,307 monosynaptic edges (1,712 excitatory, 595 inhibitory) across all 52 mice for independent zero-shot classifier validation and synaptic efficacy auditing.
 
-\subsection{Cross-Lab Waveform Harmonization, Feature Engineering, and Cortical Depth}
+\subsection{Cross-Lab Waveform Harmonization, Feature Sets, and Cortical Depth}
 
 To match extracellular filter phase distortion between Allen ($>150$~Hz high-pass) and IBL (300~Hz first-order causal Butterworth), every Allen mean waveform was passed through a forward first-order 300~Hz causal Butterworth filter (\texttt{scipy.signal.lfilter} at the probe's spike sampling rate) prior to feature extraction and tensor construction. Peak-channel and multi-channel waveforms were peak-normalized (negative trough scaled to $-1$) and characterized by 9 intrinsic morphological and spatial features: trough-to-peak duration (\texttt{wf\_duration\_ms}), trough half-width (\texttt{wf\_halfwidth\_ms}), repolarization slope (\texttt{wf\_repolarization\_slope}), recovery slope (\texttt{wf\_recovery\_slope}), trough second derivative (\texttt{wf\_trough\_2nd\_deriv}), peak-to-trough ratio (\texttt{wf\_pt\_ratio}), pre-peak ratio (\texttt{wf\_pre\_peak\_ratio}), waveform asymmetry (\texttt{wf\_asymmetry}), and 2D spatial footprint spread along the shank (\texttt{spatial\_spread\_um}).
 
@@ -420,7 +424,7 @@ For every detected monosynaptic CCG edge ($n = 2,307$), alongside raw peak/troug
   \item \textbf{Excitatory edges (\texttt{EXC -> INH}, \texttt{EXC -> PV}; $n = 1,712$):} Synaptic transmission probability $\Delta P = \text{excess spikes} / N_{\text{pre}}$ (\texttt{trans\_prob}), $\log_{10}(\Delta P)$ (\texttt{log10\_trans\_prob}), and excitatory gain ratio (\texttt{exc\_gain\_ratio}).
   \item \textbf{Inhibitory edges (\texttt{INH -> EXC}, \texttt{PV -> EXC}; $n = 595$):} Peak fractional suppression $(E_{\text{peak}} - O_{\text{peak}}) / E_{\text{peak}}$ (\texttt{frac\_supp\_peak}), causal-window fractional suppression (\texttt{frac\_supp\_win}), and inhibitory transmission probability (\texttt{inh\_trans\_prob}).
 \end{itemize}
-Rate dependence across edges was audited via Spearman rank correlation against $\sqrt{E}$, $\log_{10}(\text{pre FR})$, and $\log_{10}(\text{post FR})$. Focal synaptic audits additionally incorporated firing-rate covariates (\texttt{log10\_pre\_fr}, \texttt{log10\_post\_fr}), \texttt{wf\_raw} label replication, and leave-one-mouse-out (LOMO) jackknives over every contributing mouse.
+Rate dependence across edges was audited via Spearman rank correlation against $\sqrt{E}$, $\log_{10}(\text{pre FR})$, and $\log_{10}(\text{post FR})$. Focal synaptic audits additionally incorporated firing-rate covariates (\nolinkurl{log10_pre_fr}, \nolinkurl{log10_post_fr}), \texttt{wf\_raw} label replication, and leave-one-mouse-out (LOMO) jackknives over every contributing mouse.
 
 \subsubsection*{Guarded Mixed-Effects Models and Mouse-Level Permutations}
 All genotype contrasts (each ASD line vs.\ \texttt{WT}) accounted for hierarchical clustering of units and probes within mice (\texttt{subject}). Unit-level models included cortical layer (L1--L6) and subregion covariates where applicable and fitted \texttt{subject} as a random intercept with a nested \texttt{probe\_uid} variance component (\texttt{mixedlm\_nested}) if and only if the subset contained $\texttt{len(sub)} \ge 2 \cdot n_{\text{probes}}$ and at least $50\%$ of probes contributed $\ge 2$ rows (eliminating 1-row-per-probe residual collinearity). Any \texttt{MixedLM} fit hitting a singular random-effect boundary ($\text{re\_var} \le \max(10^{-8}, 10^{-6} \cdot \mathrm{Var}(y))$), collapsing fixed effects ($|\beta| < 10^{-10}$), or exhibiting an asymptotic SE outside $0.20\times\text{--}5.0\times$ of mouse-clustered OLS (\texttt{ols\_mouse\_cluster}) automatically fell back to \texttt{mixedlm\_mouse} or \texttt{ols\_mouse\_cluster}.
@@ -448,12 +452,12 @@ Decoders were evaluated separately on \texttt{ALL}, \texttt{EXC}, \texttt{INH}, 
 
 \subsection{Frozen Artifact Packaging, CLI, and Reproducibility}
 
-All pipeline stages, tests, configs, and derived summary reports are publicly archived in \texttt{manderson3606/asd-celltype-classifier} (\texttt{v0.1.1}, MIT License; Zenodo Version DOI \href{https://doi.org/\zenodoVersionDOI}{\texttt{\zenodoVersionDOI}}, Concept DOI \href{https://doi.org/\zenodoConceptDOI}{\texttt{\zenodoConceptDOI}}; \citealp{Anderson2026Zenodo}). The locked WT-trained inference pipeline is distributed as a portable, single-file 7.03~MiB archive (\texttt{allen\_to\_ibl\_nemo\_inlp\_v1.tar.gz}, SHA-256 \texttt{\seqsplit{4ba4fe4e43a9d5a927551353870f56051425926f6a115dbe4b40914f32a44edb}}) containing \texttt{nemo\_pretrained.pt} (1.6~MB), \texttt{inlp\_projection.npz} (16~KB), \texttt{stacked\_heads.joblib} (5.6~MB), and \texttt{manifest.json} (schema \texttt{1.0.0}, verified automatically by SHA-256 on load).
+All pipeline stages, tests, configs, and derived summary reports are publicly archived in the GitHub repository \nolinkurl{manderson3606/asd-celltype-classifier} (\texttt{v0.1.1}, MIT License; Zenodo Version DOI \href{https://doi.org/\zenodoVersionDOI}{\texttt{\zenodoVersionDOI}}, Concept DOI \href{https://doi.org/\zenodoConceptDOI}{\texttt{\zenodoConceptDOI}}; \citealp{Anderson2026Zenodo}). The locked WT-trained inference pipeline is distributed as a portable, single-file 7.03~MiB archive (\nolinkurl{allen_to_ibl_nemo_inlp_v1.tar.gz}; SHA-256: \allowbreak\texttt{\seqsplit{4ba4fe4e43a9d5a927551353870f56051425926f6a115dbe4b40914f32a44edb}}) containing \nolinkurl{nemo_pretrained.pt} (1.6~MB), \nolinkurl{inlp_projection.npz} (16~KB), \nolinkurl{stacked_heads.joblib} (5.6~MB), and \texttt{manifest.json} (schema \texttt{1.0.0}, verified automatically by SHA-256 on load).
 
-A standalone CLI (\texttt{predict-neuropixels}) and Python API (\texttt{FrozenCellTypeClassifier}) accept either framework-agnostic \texttt{--npz} arrays (\texttt{waveforms}, \texttt{channel\_xy\_um}, \texttt{spike\_times\_s}, \texttt{spike\_clusters}) or IBL ALF/Kilosort \texttt{--probe-dir} directories, exposing \texttt{--highpass-align \{none,butter\_300hz\_causal\}} (\texttt{none} for IBL 300~Hz causal Butterworth waveforms; \texttt{butter\_300hz\_causal} for Allen-style $>150$~Hz or zero-phase recordings). End-to-end equivalence against the frozen Stage~2.4b Parquet outputs on a real 222-unit IBL cortical probe confirmed $100\%$ class identity on both \texttt{mm\_raw} and \texttt{wf\_raw}, $0.0$ feature delta across audited waveform and firing metrics, and maximum probability delta $9.53 \times 10^{-8}$ (\texttt{mm\_raw}) and $1.39 \times 10^{-7}$ (\texttt{wf\_raw}), backed by $40/40$ passing \texttt{pytest} unit tests.
+A standalone CLI (\texttt{predict-neuropixels}) and Python API (\texttt{FrozenCellTypeClassifier}) accept either framework-agnostic \texttt{{-}{-}npz} arrays (\texttt{waveforms}, \texttt{channel\_xy\_um}, \texttt{spike\_times\_s}, \texttt{spike\_clusters}) or IBL ALF/Kilosort \texttt{{-}{-}probe-dir} directories, exposing \texttt{{-}{-}highpass-align} \texttt{\{none,\allowbreak butter\_300hz\_causal\}} (\texttt{none} for IBL 300~Hz causal Butterworth waveforms; \nolinkurl{butter_300hz_causal} for Allen-style $>150$~Hz or zero-phase recordings). End-to-end equivalence against the frozen Stage~2.4b Parquet outputs on a real 222-unit IBL cortical probe confirmed $100\%$ class identity on both \texttt{mm\_raw} and \texttt{wf\_raw}, $0.0$ feature delta across audited waveform and firing metrics, and maximum probability delta $9.53 \times 10^{-8}$ (\texttt{mm\_raw}) and $1.39 \times 10^{-7}$ (\texttt{wf\_raw}), backed by $40/40$ passing \texttt{pytest} unit tests.
 
 \section*{Code and Data Availability}
-Source code, analysis pipelines, and reproducible verification suites are available at \url{https://github.com/manderson3606/asd-celltype-classifier} and archived at Zenodo (\href{https://doi.org/\zenodoVersionDOI}{\texttt{\zenodoVersionDOI}}; Concept DOI \href{https://doi.org/\zenodoConceptDOI}{\texttt{\zenodoConceptDOI}}). Pre-packaged frozen model weights (\texttt{allen\_to\_ibl\_nemo\_inlp\_v1.tar.gz}, SHA-256 \texttt{\seqsplit{4ba4fe4e43a9d5a927551353870f56051425926f6a115dbe4b40914f32a44edb}}) are hosted on GitHub Releases (\href{\githubReleaseURL}{\texttt{v0.1.1}}). Underlying Allen Brain Observatory and IBL 2025 Autism datasets are publicly accessible via AllenSDK/S3 and IBL \texttt{ONE-api}.
+Source code, analysis pipelines, and reproducible verification suites are available at \url{https://github.com/manderson3606/asd-celltype-classifier} and archived at Zenodo (\href{https://doi.org/\zenodoVersionDOI}{\nolinkurl{\zenodoVersionDOI}}; Concept DOI \href{https://doi.org/\zenodoConceptDOI}{\nolinkurl{\zenodoConceptDOI}}). Pre-packaged frozen model weights (\nolinkurl{allen_to_ibl_nemo_inlp_v1.tar.gz}; SHA-256: \allowbreak\texttt{\seqsplit{4ba4fe4e43a9d5a927551353870f56051425926f6a115dbe4b40914f32a44edb}}) are hosted on GitHub Releases (\href{\githubReleaseURL}{\texttt{v0.1.1}}). Underlying Allen Brain Observatory and IBL 2025 Autism datasets are publicly accessible via AllenSDK/S3 and IBL \texttt{ONE-api}.
 
 \section*{Acknowledgements}
 We thank the Allen Institute for Brain Science and the International Brain Laboratory (including Jean-Paul Noel and collaborators) for open release of the Neuropixels electrophysiology datasets.
@@ -470,6 +474,13 @@ The author declares no competing interests.
 \beginsupplement
 
 \section*{Supplementary Information}
+
+Three supplementary composite figures document the developmental progression and exploratory deep-layer firing/E:I baselines underlying the locked Stage~2.4a--2.6 pipeline:
+\begin{itemize}
+  \item \textbf{Figure~S1:} Step~2.1 pre-Visual Behavior tabular baseline across 28 Allen Visual Coding sessions, pre-short-latency optotagging CV performance, and CCF-anchored L5/L6 sampling skew in strict IBL WT visual cortex.
+  \item \textbf{Figure~S2:} Step~2.2 merge of 23 Allen Visual Behavior (\texttt{v0.5.0}) mice, short-latency optotagging cleanup, and dual-tier IBL QC expansion (\texttt{strict\_lbl1} vs.\ \nolinkurl{strict_plus_rp_amp35}) recovering superficial L2/3 \texttt{VIP} density.
+  \item \textbf{Figure~S3:} Step~2.3 pre-INLP IBL WT visual transfer benchmarks and Stage~2.4b baseline firing rates ($\log_{10}$~Hz) and E:I ratio comparisons across WT, \emph{Fmr1}, \emph{Cntnap2}, and \emph{Shank3B} mice.
+\end{itemize}
 
 \begin{figure}[p]
 \centering
@@ -515,17 +526,17 @@ The author declares no competing interests.
 
 \begin{figure}[p]
 \centering
-\begin{subfigure}[t]{0.49\textwidth}
+\begin{subfigure}[t]{0.95\textwidth}
   \centering
   \includegraphics[width=\textwidth]{reports/step2_3/ibl_ccg_validation.png}
   \caption{Step 2.3 IBL visual CCG validation.}
-\end{subfigure}\hfill
-\begin{subfigure}[t]{0.49\textwidth}
+\end{subfigure}\\[6pt]
+\begin{subfigure}[t]{0.90\textwidth}
   \centering
   \includegraphics[width=\textwidth]{reports/step2_3/laminar_profiles.png}
   \caption{Step 2.3 IBL visual laminar profiles.}
 \end{subfigure}\\[6pt]
-\begin{subfigure}[t]{0.90\textwidth}
+\begin{subfigure}[t]{0.88\textwidth}
   \centering
   \includegraphics[width=\textwidth]{reports/step2_4b/test_a_firing_ei_balance.png}
   \caption{Stage 2.4b baseline firing rates and E:I ratio overview across genotypes.}
