@@ -1,0 +1,389 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=0.95in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{microtype}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{setspace}
+\usepackage{lineno}
+\usepackage[hidelinks,colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+% Look up figure PNGs relative to repository root when compiled from manuscript/
+\graphicspath{{../}{./}}
+\setstretch{1.12}
+
+\newcommand{\zenodoVersionDOI}{10.5281/zenodo.25345325}
+\newcommand{\zenodoConceptDOI}{10.5281/zenodo.25345324}
+\newcommand{\githubReleaseURL}{https://github.com/manderson3606/asd-celltype-classifier/releases/tag/v0.1.1}
+
+\newcommand{\beginsupplement}{%
+  \clearpage
+  \setcounter{section}{0}%
+  \renewcommand{\thesection}{S\arabic{section}}%
+  \setcounter{table}{0}%
+  \renewcommand{\thetable}{S\arabic{table}}%
+  \setcounter{figure}{0}%
+  \renewcommand{\thefigure}{S\arabic{figure}}%
+}
+
+\title{\textbf{Cross-Lab Multimodal Classification of Cortical Interneurons Across Three Autism Mouse Models: Validation, False-Positive Audits, and Deep-Layer Prior Bounds}}
+
+\author{%
+  Matthew Anderson$^{1}$%
+  \thanks{ORCID: \href{https://orcid.org/0009-0002-6243-9396}{0009-0002-6243-9396}. Correspondence: \texttt{https://github.com/manderson3606/asd-celltype-classifier}}%
+  \\[6pt]
+  \small $^{1}$Stanford University, Stanford, CA, USA
+}
+
+\date{December 17, 2026}
+
+\begin{document}
+
+\maketitle
+
+% Optional line numbering for peer-review submission:
+% \linenumbers
+
+\begin{center}
+\fbox{\parbox{0.94\textwidth}{\small
+\textbf{Code \& Frozen Model Availability:}
+\texttt{asd-celltype-classifier} \textbf{v0.1.1} (MIT License) ---
+Zenodo Version DOI: \href{https://doi.org/\zenodoVersionDOI}{\texttt{\zenodoVersionDOI}}
+(Concept DOI: \href{https://doi.org/\zenodoConceptDOI}{\texttt{\zenodoConceptDOI}});
+GitHub Release: \href{\githubReleaseURL}{\texttt{v0.1.1}};
+portable weights bundle \texttt{allen\_to\_ibl\_nemo\_inlp\_v1.tar.gz} (7.03~MiB, SHA-256 verified) with standalone \texttt{predict-neuropixels} CLI.
+}}
+\end{center}
+
+\vspace{0.75em}
+
+\begin{abstract}
+Cortical inhibitory interneuron dysfunction and altered sensory prior integration are central hypotheses in autism spectrum disorder (ASD), yet large-scale multi-region Neuropixels surveys in genetic ASD models typically lack optogenetic cell-type tagging. Here, we developed and validated a zero-shot, cross-lab cortical cell-type classifier trained exclusively on wild-type (WT) and Cre;Ai32 optotagged recordings from the Allen Brain Observatory (51 mice; 4,489 curated EXC, PV, SST, and VIP units; 21,184 unlabeled WT pretraining units) and deployed it with frozen weights onto the International Brain Laboratory (IBL) 2025 Autism cohort (7,152 cortical units and 2,307 monosynaptic cross-correlogram [CCG] edges across 52 WT, \emph{Fmr1}, \emph{Cntnap2}, and \emph{Shank3B} mice). Combining 300~Hz causal Butterworth waveform harmonization, multi-view contrastive pretraining (NEMO) with 3-way CORAL alignment, and Iterative Nullspace Projection (INLP $k=4$), our no-depth multimodal ensemble (\texttt{mm\_raw}) and paired firing-rate-free waveform control (\texttt{wf\_raw}) generalized across labs into agranular WT frontal cortex (MM $\mathrm{OR} = 15.45$, $p = 5.87 \times 10^{-10}$; WF $\mathrm{OR} = 10.98$, $p = 2.12 \times 10^{-8}$) and independently validated by monosynaptic CCGs inside every ASD strain (\texttt{All\_Cortex} $\mathrm{OR} = 10.49\text{--}20.47$, $p \le 1.28 \times 10^{-10}$; $0/18$ spike-shape shifts). Rigorous auditing exposed three false-positive traps that generated spurious BH-FDR hits ($q < 0.05$): firing-rate scaling and single-mouse outliers in raw CCG $|z|$, anti-conservative small-cluster \texttt{MixedLM} standard errors, and firing-rate circularity in PV irregularity (\texttt{Frontal\_All} PV $LV_R$). After resolving all three traps with rate-invariant synaptic metrics, 5,000-shuffle mouse permutations, and a pre-registered 12-contrast behavioral subjective-prior panel (200 IBL pseudosessions), we observed $0/12$ confirmatory hits ($\min \mathrm{perm\_q}_{12} = 0.833$) and $0$ permutation-FDR hits across baseline firing, E:I ratios, local synaptic efficacy, and prior decoding. Because IBL frontal trajectories predominantly sample deep layers ($97.1\%$ L5/L6), these bounds rule out large, strain-convergent static deep-layer E:I collapse in behaving adult ASD mice and pinpoint superficial L2/3 circuits and dynamic timing mechanisms as priority targets for future work.
+\end{abstract}
+
+\section{Introduction}
+
+Excitatory/inhibitory (E:I) balance---particularly mediated by fast-spiking parvalbumin ($\text{PV}^+$) basket cells and dendrite-targeting somatostatin ($\text{SST}^+$) interneurons---and atypical Bayesian weighting of sensory priors are leading circuit-level hypotheses in autism spectrum disorder (ASD). Recently, the International Brain Laboratory (IBL) 2025 Autism Release \citep{Noel2025} surveyed single-unit activity across visual and frontal cortex in behaving adult wild-type (WT), \emph{Fmr1}, \emph{Cntnap2}, and \emph{Shank3B} mice, demonstrating a convergent behavioral blunting of prior updating alongside a shift in prior encoding away from visual cortex and toward frontal cortices. Because those recordings did not include optogenetic tagging, however, excitatory pyramidal cells and molecularly defined interneuron subclasses could not be directly separated.
+
+Transferring optogenetically trained cell-type classifiers from the Allen Brain Observatory \citep{Siegle2021} onto external ASD Neuropixels cohorts introduces four concrete technical barriers:
+\begin{enumerate}
+  \item \textbf{Missing excitatory ground truth:} Allen Cre;Ai32 lines optotag $\text{Pvalb}^+$, $\text{Sst}^+$, and $\text{Vip}^+$ interneurons rather than pyramidal neurons ($\sim 80\%$ of cortex), meaning closed-set 3-class models misassign excitatory cells and naive negative labeling contaminates excitatory training pools with unactivated deep-layer interneurons.
+  \item \textbf{Cross-lab preprocessing shift and dataset shortcuts:} Allen Visual Coding uses $>150$~Hz high-pass filtering (Kilosort2) during passive viewing, whereas IBL uses a 300~Hz first-order causal Butterworth filter (\texttt{pykilosort}/\texttt{iblsorter}) during active decision-making with top-15 headstage-dropout channels \citep{Noel2025}. Furthermore, because Allen Visual Behavior \texttt{v0.5.0} contains \texttt{Sst} and \texttt{Vip} sessions but zero \texttt{Pvalb} sessions, passive-vs-active differences can create a dataset shortcut separating PV from SST.
+  \item \textbf{Visual-to-frontal laminar mismatch:} All Allen optotagging is restricted to granular visual cortex, whereas Noel et al.\ highlighted agranular frontal areas (\texttt{ACA}, \texttt{MOs}, \texttt{PL}, \texttt{ILA}) that lack Layer~4 and differ in cortical thickness.
+  \item \textbf{The Autism Circularity Trap:} ASD-linked mutations such as \emph{Fmr1} and \emph{Cntnap2} directly perturb voltage-gated potassium and calcium conductances, altering baseline firing rates and bursting. If a classifier relies heavily on spike-train statistics to label PV or SST units, genuine hypo- or hyper-excitability in an ASD mutant can shift predicted class assignments rather than isolating cell-intrinsic firing changes.
+\end{enumerate}
+
+To overcome these bottlenecks without retraining on mutant genotypes, we developed and released a frozen WT-trained multimodal classifier (\texttt{asd-celltype-classifier v0.1.1}, \citealp{Anderson2026Zenodo}) combining causal Butterworth waveform alignment, multi-view contrastive pretraining (NEMO; \citealp{Yu2025NEMO}) with 3-way CORAL \citep{Sun2016CORAL}, and Iterative Nullspace Projection (INLP $k=4$; \citealp{Ravfogel2020}), paired strictly with a firing-rate-free waveform-only circularity control (\texttt{wf\_raw}). After passing a pre-specified, blinded WT frontal cortex CCG gate, we unblinded \emph{Fmr1}, \emph{Cntnap2}, and \emph{Shank3B}, verified classifier integrity inside each mutant strain independently, audited three statistical and circularity traps, and established mouse-clustered empirical bounds on deep-layer firing rates, E:I ratios, monosynaptic efficacy, and behavioral subjective-prior decoding.
+
+\section{Results}
+
+\subsection{Curating a 51-Mouse Allen Ground-Truth Benchmark and Harmonizing Cross-Lab Waveforms}
+
+We curated cortical optotagged and synaptic ground truth across 28 Allen Visual Coding Cre;Ai32 mice (\texttt{Pvalb}, \texttt{Sst}, \texttt{Vip}) and 23 Allen Visual Behavior \texttt{v0.5.0} Cre;Ai32 mice (\texttt{Sst}, \texttt{Vip}; 19,352 negative-spike cortical units total; \citealp{Siegle2021}). To solve the missing excitatory class without treating unactivated units as negative, we identified high-confidence putative excitatory (\texttt{EXC\_CCG}) and inhibitory (\texttt{INH\_CCG}) units via short-latency ($1\text{--}4$~ms) pairwise cross-correlograms (CCGs) against a hollow-Gaussian ($\sigma = 5$~ms) jitter baseline and excluded units with Cre-leakage conflicts, retaining all remaining cells as \texttt{UNLABELED}.
+
+Auditing optotagging yields across Allen Visual Coding session protocols revealed that \texttt{functional\_connectivity} sessions produced inflated SST/PV counts driven by polysynaptic or rebound spikes when evaluated with a broad window. Restricting optotagging to a short-latency high-power window ($[1.0, 6.0]$~ms post-onset, first-spike latency $\le 5.0$~ms, reliability $\ge 0.15$, $p \le 0.001$, ratio $\ge 3.0$) recovered 3,999 \texttt{EXC}, 320 \texttt{SST}, 125 \texttt{PV}, and 45 \texttt{VIP} units across 51 unique mice with tight cross-dataset calibration between Visual Coding and Visual Behavior \texttt{v0.5.0} (SST median trough-to-peak duration $0.358$ vs.\ $0.358$~ms; repolarization slope $5.54$ vs.\ $5.57$).
+
+Simulating IBL's 300~Hz first-order causal Butterworth filter on Allen waveforms shifted median \texttt{EXC} trough-to-peak duration from $0.658$~ms to $0.521$~ms, closely matching IBL WT visual cortex ($0.525$~ms). Exploiting Visual Behavior's paired active-task and passive-replay blocks within the same neurons revealed that \texttt{cv\_isi} shifted strongly with behavioral engagement ($r = 0.553$, $\Delta = +0.178$), whereas \texttt{lvr} ($r = 0.863$; \citealp{Shinomoto2009}) and \texttt{log10\_firing\_rate} ($r = 0.845$) remained rank-stable, motivating removal of \texttt{cv\_isi}. While expanding IBL visual QC from \texttt{strict\_lbl1} ($n=288$, 15 L2/3 units) to \texttt{strict\_plus\_rp\_amp35} ($n=518$, 50 L2/3 units) tripled superficial yield and validated balanced tabular baselines against IBL CCGs (Supplementary Figures~\ref{fig:s1}--\ref{fig:s2}), tabular gradient-boosted ensembles still exhibited \texttt{EXC} spillover into \texttt{VIP}/\texttt{SST} (\texttt{PV vs.\ EXC} $F_1 = 0.651$, \texttt{VIP} $F_1 = 0.355$; Table~\ref{tab:cv_crosslab}).
+
+\subsection{Multi-View Contrastive Pretraining and Nullspace Debiasing Enable Zero-Shot Frontal Transfer}
+
+To improve minority-subtype separation and neutralize lab/state domain shifts without touching ASD genotypes, we pretrained lightweight 2D waveform $(2, 11, 61)$ and 3D ACG $(10, 40)$ convolutional encoders (\texttt{NEMO}, 96-d embeddings; \citealp{Yu2025NEMO}) on 21,184 strictly WT cortical units (10,331 Allen Visual Coding, 9,021 Allen Visual Behavior \texttt{v0.5.0}, and 1,832 IBL WT units across 86 visual and frontal insertions; Figure~\ref{fig:nemo_inlp_cv}). Combining within-modality SimCLR (pairing VB active and passive blocks, yielding within-neuron ACG cosine similarity $0.887$), cross-modal CLIP (512-way retrieval $\text{top-1}=0.191$, $\text{top-5}=0.449$), VICReg variance regularization, and 3-way CORAL alignment \citep{Sun2016CORAL}, stacked ensembles combining frozen NEMO embeddings with tabular features raised 51-mouse leave-one-mouse-out (LOMO) 4-class macro-$F_1$ from $0.651$ to $0.763$ ($0.759$ without cortical depth), \texttt{PV vs.\ EXC} $F_1$ to $0.822$ ($\text{ROC-AUC}=0.977$), \texttt{SST} $F_1$ to $0.781$ ($\text{PR-AUC}=0.805$), and \texttt{VIP} $F_1$ to $0.579$ ($\text{ROC-AUC}=0.905$; Table~\ref{tab:cv_crosslab}, Figure~\ref{fig:nemo_inlp_cv}).
+
+Because linear probes still separated Allen vs.\ IBL ($\mathrm{AUC}=0.999$) and Visual Coding vs.\ Visual Behavior ($\mathrm{AUC}=0.972$) inside frozen NEMO embeddings---suppressing PV calls outside Visual Coding---we applied Iterative Nullspace Projection (INLP $k=4$; \citealp{Ravfogel2020}) using WT-only labels to project out 8 linear domain directions per modality without PyTorch retraining (Figure~\ref{fig:frontal_gate}). On blinded IBL WT visual cortex, INLP $k=4$ restored realistic PV fractions ($6.6\text{--}7.3\%$) and strengthened CCG enrichment (\texttt{stacked\_wf\_raw} $\mathrm{OR}=7.50 \to 11.64$, $p=1.18\times 10^{-4}$). Evaluated on 25 blinded WT frontal probes (12 mice, $n=991$ units), locked no-depth raw heads cleared all pre-specified gates: \texttt{stacked\_mm\_raw} achieved $\mathrm{OR}=15.45$, $p=5.87\times 10^{-10}$ (confirming $12/14$ PV, $8/13$ SST, and $1/1$ VIP \texttt{INH\_CCG} precision; \texttt{MOs} $\mathrm{OR}=58.67$, $p=1.75\times 10^{-7}$; \texttt{ACA} $\mathrm{OR}=7.35$, $p=1.66\times 10^{-3}$; \texttt{strict\_lbl1} $\mathrm{OR}=16.79$, $p=6.47\times 10^{-4}$), and \texttt{stacked\_wf\_raw} achieved $\mathrm{OR}=10.98$, $p=2.12\times 10^{-8}$, with $92.5\%$ 4-class ($96.6\%$ broad E/I) concordance (Figure~\ref{fig:frontal_gate}). Common Coordinate Framework (CCF) layer-anchored depth profiling established that IBL frontal probes sample $97.1\%$ deep layers (L5/L6) and only $1.7\%$ L2/3 ($17/991$ vs.\ $9.7\%$ in visual cortex), motivating pre-specification of \texttt{VIP} as exploratory.
+
+\begin{table}[t]
+\centering
+\caption{51-mouse Allen LOMO cross-validation and blinded IBL WT cross-lab CCG validation.}
+\label{tab:cv_crosslab}
+\small
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Model & 4c Macro-$F_1$ & PV vs.\ EXC $F_1$ & SST $F_1$ & VIP AUC & IBL Vis.\ OR ($p$) & IBL Fro.\ OR ($p$) \\
+\midrule
+Tabular baseline (Step 2.2) & 0.651 & 0.651 & 0.627 & 0.864 & 4.14 ($2.8\times 10^{-3}$) & --- \\
+\texttt{nemo\_wf\_only} (Raw) & 0.682 & 0.671 & 0.722 & 0.881 & --- & --- \\
+\texttt{stacked\_mm\_plus\_depth} & 0.763 & 0.774 & 0.762 & 0.905 & 7.50 ($1.0\times 10^{-3}$) & --- \\
+\texttt{stacked\_wf\_raw} (INLP $k=4$) & 0.678$^\dagger$ & 0.689$^\dagger$ & 0.726$^\dagger$ & 0.876$^\dagger$ & 11.64 ($1.2\times 10^{-4}$) & 10.98 ($2.1\times 10^{-8}$) \\
+\texttt{stacked\_mm\_raw} (INLP $k=4$) & 0.759$^\dagger$ & 0.822$^\dagger$ & 0.748$^\dagger$ & 0.892$^\dagger$ & 8.61 ($3.5\times 10^{-4}$)$^\ddagger$ & 15.45 ($5.9\times 10^{-10}$) \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}
+\begin{flushleft}
+\footnotesize $^\dagger$Pre-INLP calibrated 51-mouse LOMO benchmark prior to raw-posterior locking on IBL; $^\ddagger$pre-INLP \texttt{stacked\_mm\_raw} visual OR (calibrated \texttt{stacked\_mm} rose from $8.76$ to $9.82$, $p=1.11\times 10^{-4}$, after INLP $k=4$).
+\end{flushleft}
+\end{table}
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_3/nemo_pretraining_curves.png}
+  \caption{Multi-view NEMO + 3-way CORAL pretraining losses.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_3/embedding_alignment.png}
+  \caption{WT cross-lab embedding alignment across VC, VB, and IBL.}
+\end{subfigure}\\[6pt]
+\begin{subfigure}[t]{0.95\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_3/confusion_matrices.png}
+  \caption{51-mouse Allen LOMO confusion matrices across baseline, NEMO, and stacked heads.}
+\end{subfigure}
+\caption{\textbf{Multi-view contrastive pretraining and 51-mouse Allen LOMO validation (Step 2.3).} Self-supervised pretraining on 21,184 WT cortical units improves interneuron subtype separation across PV, SST, and VIP while reducing EXC spillover.}
+\label{fig:nemo_inlp_cv}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_4a/inlp_ablation.png}
+  \caption{INLP ($k=0\dots 4$) domain debiasing sweep.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_4a/frontal_wt_ccg_validation.png}
+  \caption{Blinded WT frontal vs.\ visual CCG validation.}
+\end{subfigure}\\[6pt]
+\begin{subfigure}[t]{0.88\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_4a/frontal_vs_visual_proportions.png}
+  \caption{Predicted class proportions and CCF layer sampling across frontal and visual probes.}
+\end{subfigure}
+\caption{\textbf{INLP $k=4$ domain debiasing and blinded WT frontal cortex gate (Stage 2.4a).} Locked no-depth raw heads transfer zero-shot from Allen visual cortex to agranular IBL WT frontal cortex ($\mathrm{OR}=15.45$, $p=5.87\times 10^{-10}$), while laminar profiling reveals $97.1\%$ L5/L6 targeting in frontal insertions.}
+\label{fig:frontal_gate}
+\end{figure}
+
+\subsection{Frozen Classifier Integrity and Spike-Shape Invariance Inside \emph{Fmr1}, \emph{Cntnap2}, and \emph{Shank3B}}
+
+Applying the frozen WT encoders, INLP $k=4$ matrices, and locked \texttt{mm\_raw}/\texttt{wf\_raw} heads to 309 deduplicated cortical probes in the IBL 2025 Autism Release yielded 7,152 negative-spike cortical units ($4,295$ \texttt{strict\_lbl1}) across 52 mice (WT: 1,832 units / 14 mice; \emph{Fmr1}: 1,837 / 13 mice; \emph{Cntnap2}: 1,722 / 11 mice; \emph{Shank3B}: 1,761 / 14 mice) and 2,307 monosynaptic CCG edges. In Gate~2.4b-1, predicted inhibitory units independently enriched for \texttt{INH\_CCG} synaptic troughs inside every genotype (\texttt{All\_Cortex} \texttt{mm\_raw} / \texttt{wf\_raw}: WT $\mathrm{OR}=10.49$, $p=5.67\times 10^{-12}$ / $8.81$; \emph{Fmr1} $\mathrm{OR}=11.13$, $p=1.28\times 10^{-10}$ / $11.92$; \emph{Cntnap2} $\mathrm{OR}=13.24$, $p=6.23\times 10^{-14}$ / $6.03$; \emph{Shank3B} $\mathrm{OR}=20.47$, $p=2.71\times 10^{-20}$ / $11.50$, including $16/16$ \texttt{strict\_lbl1} inhibitory precision in \emph{Shank3B}; Figure~\ref{fig:integrity}). Circularity agreement between \texttt{mm\_raw} and \texttt{wf\_raw} remained uniform across genotypes ($90.7\text{--}92.2\%$ 4-class; $93.2\text{--}94.9\%$ broad E/I), and $0/18$ mixed-effects contrasts on CCG-verified \texttt{EXC\_CCG}/\texttt{INH\_CCG} waveforms (\texttt{wf\_duration\_ms}, \texttt{wf\_repolarization\_slope}, \texttt{wf\_halfwidth\_ms}) reached BH-FDR significance ($\min q = 0.814$; \emph{Cntnap2} strict \texttt{INH\_CCG} permutation $p = 0.705 / 0.888$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{reports/step2_4b/integrity_audit.png}
+\caption{\textbf{Per-genotype frozen classifier integrity and spike-shape invariance (Stage 2.4b Gate 1).} Independent monosynaptic CCG enrichment, \texttt{mm\_raw} vs.\ \texttt{wf\_raw} agreement, and CCG-verified waveform durations remain stable across WT, \emph{Fmr1}, \emph{Cntnap2}, and \emph{Shank3B} cohorts.}
+\label{fig:integrity}
+\end{figure}
+
+\subsection{Three Methodological Traps Generate Spurious ASD Interneuron Hits}
+
+Before interpreting genotype contrasts, systematic statistical and circularity audits in Stage~2.5 exposed three distinct failure modes capable of fabricating BH-FDR significant ASD interneuron phenotypes (Figure~\ref{fig:fp_audit}, Table~\ref{tab:traps_bounds}):
+\begin{enumerate}
+  \item \textbf{Trap 1 --- Firing-rate scaling and single-mouse outliers in raw CCG $|z|$:} Initial Stage~2.4b linear mixed-effects tests on raw CCG $|z|$ yielded two BH-FDR hits (\emph{Cntnap2} Visual \texttt{INH->EXC} $q = 6.46 \times 10^{-3}$; \emph{Fmr1} Visual \texttt{EXC->INH} $q = 1.64 \times 10^{-2}$). Across all 2,307 edges, however, raw \texttt{EXC} $|z|$ correlated strongly with baseline coincidence counts (Spearman $\rho = +0.673$ vs.\ $\sqrt{\text{expected}}$). Re-evaluating synaptic strength with rate-invariant transmission probability (\texttt{trans\_prob}), fractional trough suppression (\texttt{frac\_supp\_peak/win}), firing-rate covariates, leave-one-mouse-out (LOMO) jackknives, and 5,000-shuffle mouse permutations eliminated both hits: \emph{Fmr1} Visual \texttt{EXC->INH} ($n=3$ mutant mice) collapsed on \texttt{trans\_prob} ($\beta = -0.0047$, $\mathrm{perm\_p} = 0.970$), while \emph{Cntnap2} \texttt{INH->EXC} (inflated in frontal cortex by a single edge at $|z|=20.81$ in mouse \texttt{CSP015}) vanished on \texttt{frac\_supp\_peak} (Visual $\mathrm{perm\_p}=0.295$, Frontal $\mathrm{perm\_p}=0.683$) and after rate covariate adjustment ($\mathrm{rate\_cov\_p} = 0.323 / 0.261$; Figure~\ref{fig:fp_audit}a).
+  \item \textbf{Trap 2 --- \texttt{MixedLM} boundary collapse and 1-row-per-probe SE deflation:} Standard \texttt{statsmodels} \texttt{MixedLM} silently zeroed 9 Stage~2.4b fixed effects at singular random-effect boundaries ($\beta \sim 10^{-16}$, $p=1.0$, e.g., \emph{Shank3B} \texttt{ACA SST highc}: $0.00 \to +0.7814$), while simultaneously generating anti-conservative Wald $p < 10^{-60}$ when nesting \texttt{probe\_uid} inside \texttt{subject} on 1-row-per-probe tables (\emph{Fmr1} \texttt{MOs log\_ei\_sst}: Wald $p = 1.19 \times 10^{-65}$ vs.\ $\mathrm{perm\_p} = 0.100$; \emph{Fmr1} \texttt{ACA ALL zero\_contrast}: $p = 3.11 \times 10^{-7}$ vs.\ $\mathrm{perm\_p} = 0.427$). Implementing a singular-boundary fallback, a nesting-multiplicity check ($\ge 2$ rows per probe), and a $0.20\times\text{--}5.0\times$ SE-ratio guard against mouse-clustered OLS brought asymptotic and permutation $p$-values into concordance.
+  \item \textbf{Trap 3 --- Live demonstration of the Autism Circularity Trap:} Under multimodal \texttt{mm\_raw}, frontal PV spiking irregularity (\texttt{Frontal\_All PV lvr}) appeared nominally elevated across all three ASD strains (\emph{Fmr1} $\beta=+0.064$, $\mathrm{perm\_p}=0.027$; \emph{Cntnap2} $+0.042$, $\mathrm{perm\_p}=0.038$; \emph{Shank3B} $+0.077$, $\mathrm{perm\_p}=0.046$). Under the firing-rate-free \texttt{wf\_raw} control, all three effects reversed sign ($-0.041$, $-0.028$, $-0.046$; $\mathrm{perm\_p}=0.188\text{--}0.755$; Figure~\ref{fig:fp_audit}b), demonstrating that firing-rate features inside a cell-type classifier can fabricate convergent disease phenotypes on borderline units.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{Summary of false-positive audits and hardened Stage 2.5--2.6 bounds.}
+\label{tab:traps_bounds}
+\small
+\begin{tabular}{@{}llcc@{}}
+\toprule
+Audit / Confirmatory Family & Initial / Naive Result & Hardened Result & Outcome \\
+\midrule
+\emph{Cntnap2} Visual \texttt{INH->EXC} & Raw $|z|$ $q = 6.46\times 10^{-3}$ & \texttt{frac\_supp\_peak} $\mathrm{perm\_p}=0.295$ & Rate artifact \\
+\emph{Fmr1} Visual \texttt{EXC->INH} ($n=3$m) & Raw $|z|$ $q = 1.64\times 10^{-2}$ & \texttt{trans\_prob} $\mathrm{perm\_p}=0.970$ & Outlier / rate artifact \\
+\texttt{MOs log\_ei\_sst} (\emph{Fmr1}) & Nested Wald $p = 1.19\times 10^{-65}$ & $\mathrm{perm\_p}=0.100$ ($\mathrm{perm\_q}=0.857$) & 1-row/probe SE artifact \\
+\texttt{Frontal\_All PV lvr} (3 strains) & \texttt{mm\_raw} $+0.042\text{ to }+0.077$ ($p<0.05$) & \texttt{wf\_raw} $-0.028\text{ to }-0.046$ ($\mathrm{perm\_p}\ge 0.188$) & Circularity bias \\
+Baseline firing / E:I / edges (172 tests) & Mixed nominal hits & $0$ tests $\mathrm{perm\_q} < 0.05$ & Tight deep-layer bound \\
+Stage 2.6 12-contrast prior panel & \texttt{obs\_r} $\sim 0.29\text{--}0.35$ & $0/12$ hits ($\min \mathrm{perm\_q}_{12} = 0.833$) & No large L5/L6 collapse \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.95\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_5/stage2_5_synaptic_efficacy_audit.png}
+  \caption{Rate dependence of raw CCG $|z|$ vs.\ rate-invariant metrics, focal mouse-mean audits, and LOMO jackknife sensitivity.}
+\end{subfigure}\\[6pt]
+\begin{subfigure}[t]{0.95\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_5/stage2_5_unit_axis_and_firing_hardened.png}
+  \caption{Hardened frontal prior-axis projections, \texttt{mm\_raw} vs.\ \texttt{wf\_raw} firing-rate circularity scatter, and \texttt{INH\_CCG} subtype routing.}
+\end{subfigure}
+\caption{\textbf{Methodological false-positive audit (Stage 2.5).} Controlling for firing-rate scaling, single-mouse leverage, and temporal-feature circularity eliminates spurious BH-FDR synaptic and PV irregularity hits.}
+\label{fig:fp_audit}
+\end{figure}
+
+\subsection{Deep-Layer Baseline Firing, E:I Ratios, and Synaptic Efficacy Show No Strain-Convergent Collapse}
+
+After applying hardened mixed-effects models and 5,000-shuffle mouse permutations across 120 unit-level firing and irregularity contrasts (\texttt{log10\_firing\_rate}, \texttt{lvr}, \texttt{burst\_index\_6ms}), 31 probe-level E:I firing ratios (\texttt{EXC/PV}, \texttt{EXC/SST}, \texttt{EXC/INH}), and 21 monosynaptic connection-probability tests, $0$ contrasts reached permutation BH-FDR significance ($\mathrm{perm\_q} < 0.05$). Rather than a uniform strain-convergent E:I collapse, the strongest \texttt{wf\_raw}- and \texttt{strict\_lbl1}-replicated nominal baseline signature was genotype-specific: \emph{Fmr1} exhibited reduced \texttt{ACA EXC} firing rate ($\beta = -0.185$, $\mathrm{perm\_p}=0.0162$, \texttt{wf\_raw} $\mathrm{perm\_p}=0.0306$) paired with lower pre-stimulus frontal inhibitory axis projection (\texttt{ACA SST} $\mathrm{perm\_p}=1.80\times 10^{-3}$), contrasting with nominal \emph{Cntnap2} \texttt{MOs EXC} hyperactivity (Figure~\ref{fig:fp_audit}b, Supplementary Figure~\ref{fig:s3}).
+
+\subsection{Pre-Registered Behavioral Subjective-Prior Decoding Confirms Tight Deep-Layer Bounds}
+
+To test Noel et al.'s visual-to-frontal prior shift directly on each animal's trial-by-trial latent expectation rather than objective block state, we fitted causal exponential action-kernel (\texttt{p\_subj\_action}) and stimulus-kernel (\texttt{p\_subj\_stim}) psychometric MLE models across 51 mice and 140 cortical sessions (Stage~2.6; Figure~\ref{fig:subj_panel}). Action-kernel prior models improved cross-validated psychometric log-likelihood in every genotype ($+0.0452$ to $+0.0758$~nats/trial; $0\%$-contrast bias shift $+0.193$ to $+0.255$), outperforming stimulus-only kernels ($+0.0132$ to $+0.0248$~nats/trial), with $0/21$ behavioral genotype contrasts reaching $\mathrm{perm\_p} < 0.05$ ($\min \mathrm{perm\_p} = 0.0868$, with two behavioral outlier mice noted in \emph{Cntnap2} and \emph{Shank3B}).
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.95\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_6/stage2_6_behavior_subjective_prior.png}
+  \caption{Behavioral subjective-prior parameter fits ($\alpha$, $\beta_{\text{prior}}$, $\Delta \mathrm{LL}$, and $0\%$-contrast bias shifts) across 51 mice.}
+\end{subfigure}\\[6pt]
+\begin{subfigure}[t]{0.95\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_6/stage2_6_confirmatory_12_panel.png}
+  \caption{Pre-registered 12-contrast confirmatory panel (\texttt{prestim\_act} $\Delta r$) and \texttt{mm\_raw} vs.\ \texttt{wf\_raw} $\beta$ concordance.}
+\end{subfigure}
+\caption{\textbf{Behavioral subjective-prior modeling and pre-registered 12-contrast confirmatory panel (Stage 2.6).} All genotypes integrate trial-history priors behaviorally, and deep-layer pre-stimulus decoding yields $0/12$ confirmatory BH-FDR hits ($\min \mathrm{perm\_q}_{12} = 0.833$).}
+\label{fig:subj_panel}
+\end{figure}
+
+Raw population decoding correlations against continuous \texttt{p\_subj\_action} were inflated by slow choice autocorrelation (WT $\mathrm{obs\_r} = 0.287$ Visual, $0.351$ Frontal), shrinking to modest drift-corrected gains ($\Delta r = +0.0356$ Visual, $+0.0717$ Frontal) relative to 200 truncated-exponential $[20, 100]$ IBL pseudosessions (Figure~\ref{fig:prior_controls}). Across the pre-registered 12-contrast confirmatory panel ($\text{Visual/Frontal} \times \text{EXC/INH} \times 3\text{ genotypes}$ on \texttt{prestim\_act} $\Delta r$), $0/12$ contrasts reached BH-FDR significance ($\min \mathrm{perm\_q}_{12} = 0.833$), with tight concordance between \texttt{mm\_raw} and \texttt{wf\_raw} effect estimates (Figure~\ref{fig:subj_panel}b). The most consistent nominal trend was reduced \emph{Shank3B} frontal \texttt{EXC} pre-stimulus subjective-prior decoding (\texttt{mm\_raw} $\beta = -0.0526 \pm 0.0320$, $\mathrm{perm\_p}=0.0694$; \texttt{wf\_raw} $\beta = -0.0550$, $\mathrm{perm\_p}=0.0334$). Secondary panels yielded $0/12$ nominal $\text{Visual} \times \text{Frontal}$ interactions and strain-specific nominal leads---including lower \emph{Cntnap2} \texttt{Frontal\_All EXC} stimulus-kernel axis projection ($\beta = -0.0149$, $\mathrm{perm\_p}=0.0054$, \texttt{wf\_raw} $\mathrm{perm\_p}=0.0048$, \texttt{strict} $p=0.0358$, \texttt{highconf} $p=1.87\times 10^{-4}$) and lower \emph{Fmr1} \texttt{ACA} $0\%$-contrast decoding (\texttt{ALL} $\mathrm{perm\_p}=0.0340$, \texttt{INH} $\mathrm{perm\_p}=0.0495$)---whereas nominal Visual \texttt{INH} \texttt{zero\_c\_act} mutant gains traced to a noisy negative WT visual baseline ($-0.1132$) on sparse $0\%$-contrast trials (Figure~\ref{fig:prior_controls}).
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.95\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_5/stage2_5_population_prior_decoding.png}
+  \caption{Stage 2.5 side-controlled objective block-prior decoding and unit-count-matched \texttt{INH} vs.\ \texttt{EXC} comparisons.}
+\end{subfigure}\\[6pt]
+\begin{subfigure}[t]{0.95\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_6/stage2_6_controls_and_unit_axes.png}
+  \caption{Objective vs.\ subjective WT prior gain, side-controlled/$0\%$-contrast decoding, and frontal unit projections onto subjective prior axes.}
+\end{subfigure}
+\caption{\textbf{Objective vs.\ subjective prior decoding controls (Stages 2.5--2.6).} Accounting for stimulus-side confounds, slow choice autocorrelation, and unit counts reveals stable WT visual-to-frontal patterns without strain-convergent deep-layer collapse.}
+\label{fig:prior_controls}
+\end{figure}
+
+\section{Discussion}
+
+\subsection{Cross-Lab Cell-Type Classification as an Open Community Resource}
+
+By pairing 300~Hz causal Butterworth alignment, WT-only multi-view NEMO pretraining with 3-way CORAL, and INLP $k=4$ linear domain debiasing alongside an orthogonal waveform-only control (\texttt{wf\_raw}), our frozen artifact (\texttt{asd-celltype-classifier v0.1.1}, \href{https://doi.org/\zenodoVersionDOI}{\texttt{10.5281/zenodo.25345325}}) transfers zero-shot from Allen visual cortex to agranular frontal cortex and three genetic ASD mouse lines. Independent monosynaptic CCG validation inside every genotype confirms that intrinsic extracellular biophysical and short-timescale autocorrelogram structure supports robust cortical E/I and PV/SST decoding across labs and genetic perturbations without retraining on mutant units.
+
+\subsection{Reinterpreting Canonical ASD E:I and Prior Hypotheses}
+
+Our mouse-clustered results place tight empirical bounds on what behaving adult deep-layer (L5/L6) cortical single-unit recordings in the IBL task exhibit: across \emph{Fmr1}, \emph{Cntnap2}, and \emph{Shank3B}, there is no large, strain-convergent collapse in static deep-layer baseline PV or SST firing rates, population E:I firing ratios, rate-invariant local monosynaptic efficacy, or pre-stimulus subjective-prior decoding. These bounds complement rather than contradict whole-brain findings \citep{Noel2025}, where prior shifts emerged from multi-region population pooling and behavioral differences across larger cohort partitions, whereas subtype-stratified deep-layer frontal and visual populations in the electrophysiology subset exhibit subtler, strain-specific tendencies (\emph{Fmr1} \texttt{ACA} hypoactivity/decoupling, \emph{Cntnap2} \texttt{MOs}/\texttt{ACA} divergence, and \emph{Shank3B} frontal \texttt{EXC} blunting).
+
+\subsection{Two Biological Blind Spots Isolated by This Study}
+
+First, CCF laminar reconstruction revealed that IBL cortical probes strongly undersample superficial layers ($1.7\%$ L2/3 in frontal cortex and $9.7\%$ in visual cortex due to top-15 headstage dropouts and deep probe targeting), leaving L2/3 $\text{VIP}^+\text{--}\text{SST}^+$ disinhibitory prediction-error microcircuits largely untested in this dataset. Second, our negative bounds apply specifically to static firing rates, trial-averaged pre-stimulus prior decoding, and time-averaged CCG strength; fast evoked stimulus-response kernels, movement-locked dynamics, and trial-by-trial E--I state coupling represent key dynamic axes for dedicated follow-up investigation alongside targeted L2/3 optotagged recordings.
+
+\subsection{Methodological Recommendations for Disease Electrophysiology}
+
+Our false-positive audit yields a four-point verification checklist for applying machine-learning cell-type classifiers to neuropsychiatric recordings:
+\begin{enumerate}
+  \item Always pair multimodal classifiers with firing-rate-free waveform controls (\texttt{wf\_raw}) and require directional concordance before claiming subtype firing or irregularity deficits.
+  \item Validate predicted E/I classes independently via monosynaptic CCGs inside every mutant strain separately.
+  \item Measure local synaptic efficacy using firing-rate-invariant metrics (\texttt{trans\_prob}, \texttt{frac\_supp}) and LOMO mouse jackknives rather than raw CCG $|z|$.
+  \item Pair guarded mixed-effects models with mouse-label permutation tests and hazard-matched pseudosessions whenever analyzing nested neurons or slow block-structured behavioral variables.
+\end{enumerate}
+
+\section{Methods}
+
+\subsection{Datasets and Quality Control}
+Allen Visual Coding (28 Cre;Ai32 sessions) and Allen Visual Behavior \texttt{v0.5.0} (23 \texttt{Sst}/\texttt{Vip} mice) NWB files were streamed directly via \texttt{h5py} \citep{Siegle2021}. IBL 2025 Autism Release (\texttt{2025\_Q3\_Noel\_et\_al\_Autism}) cortical insertions were queried via \texttt{ONE-api} \citep{Noel2025}, yielding 309 deduplicated cortical probes and 222 valid probes across 52 mice after correcting \texttt{cluster\_id} metric indexing, excluding corrupted 192-channel CCF probes, stripping top-15 headstage-dropout channels (\texttt{top\_by\_y | top\_by\_raw}), removing positive-going axonal spikes, and retaining both \texttt{strict\_lbl1} and \texttt{strict\_plus\_rp\_amp35} QC tiers.
+
+\subsection{Ground-Truth Labeling}
+Optotagged interneurons were identified from 10~ms blue-light pulses using a $[1.0, 6.0]$~ms post-onset window (masking $[0, 1]$~ms and $[9, 10]$~ms photoelectric artifacts) requiring exact Poisson $p \le 0.001$, evoked-to-baseline ratio $\ge 3.0$, first-spike latency $\le 5.0$~ms, reliability $\ge 0.15$, and class-specific minimum evoked firing rates (20~Hz for PV/SST, 10~Hz for VIP). Putative excitatory (\texttt{EXC\_CCG}) and inhibitory (\texttt{INH\_CCG}) ground-truth labels were derived via Numba-accelerated hollow-Gaussian ($\sigma = 5$~ms) $1\text{--}4$~ms monosynaptic CCGs with symmetric burst suppression and \texttt{EXC\_CCG} conflict rejection.
+
+\subsection{Cross-Lab Feature Harmonization, NEMO Pretraining, and INLP}
+Allen waveforms were filtered using a causal first-order 300~Hz Butterworth filter to match IBL preprocessing. Canonical $(2, 11, 61)$ 2D waveform patches (Neuropixels~1.0 staggered geometry) and $(10, 40)$ log-lag $\times$ rate-quantile 3D ACG tensors were computed for 21,184 WT cortical units. Two 96-d convolutional encoders (\texttt{NEMOContrastiveModel}) were pretrained for 35 epochs on CPU PyTorch using SimCLR, CLIP, VICReg, and 3-way CORAL ($\text{VC} \leftrightarrow \text{VB} \leftrightarrow \text{IBL WT}$). Four iterations of INLP ($k=4$, removing 8 orthonormal directions $Q \in \mathbb{R}^{96 \times 8}$ via $Z_{\perp} = Z_{\mathrm{std}}(I - Q Q^\top)$ independently per modality; \citealp{Ravfogel2020}) were fitted strictly on WT embeddings. Stacked no-depth heads (\texttt{StackedNEMOEnsemble}: $0.40 \cdot \text{LightGBM} + 0.30 \cdot \text{ExtraTrees} + 0.30 \cdot \text{LogisticRegression}$ on PCA-compressed embeddings plus tabular features excluding \texttt{cv\_isi}) were fitted on 4,489 curated Allen units and locked as \texttt{mm\_raw} and \texttt{wf\_raw} (evaluated via 51-mouse LOMO CV).
+
+\subsection{Rate-Invariant Synaptic Efficacy and Hardened Mixed-Effects Inference}
+Monosynaptic CCG edges were quantified with rate-invariant transmission probability ($\Delta P = \text{excess spikes} / N_{\mathrm{pre}}$, $\log_{10} \Delta P$) for \texttt{EXC->INH} and fractional suppression at peak/window (\texttt{frac\_supp\_peak}, \texttt{frac\_supp\_win}) for \texttt{INH->EXC}. Mixed-effects models (\texttt{1 | subject}, nested \texttt{probe\_uid} when $\ge 2$ rows/probe) enforced a singular-boundary fallback ($\hat{\sigma}_{\mathrm{re}}^2 \le \max(10^{-8}, 10^{-6}\mathrm{Var}(y))$ or $|\beta| < 10^{-10}$) and a $0.20\times\text{--}5.0\times$ SE-ratio guard against mouse-clustered OLS. All primary inferences used exact or 5,000-shuffle mouse-label permutations with Benjamini--Hochberg FDR correction \citep{Benjamini1995} within each pre-specified confirmatory family.
+
+\subsection{Behavioral Subjective-Prior Modeling and Pseudosession Decoding}
+Per-mouse causal exponential action-history (\texttt{p\_subj\_action}) and stimulus-history (\texttt{p\_subj\_stim}) psychometric models were fitted by maximum likelihood. Neural prior decoding used 5-fold cross-validated Ridge regression across \texttt{prestim} ($[-0.4, 0.0]$~s), \texttt{zero\_contrast}, and fold-residualized \texttt{stim\_side\_ctrl} windows with unit-count-matched \texttt{EXC\_matched} subsampling and unit projections onto probe population prior axes, evaluated against $n=200$ synthetic IBL sessions drawn from a truncated-exponential $[20, 100]$ block-length hazard process.
+
+\subsection{Frozen Artifact Packaging and Verification}
+The trained WT NEMO weights, INLP $k=4$ projection matrices, and locked \texttt{mm\_raw}/\texttt{wf\_raw} heads were exported as a self-contained bundle (\texttt{allen\_to\_ibl\_nemo\_inlp\_v1.tar.gz}) with SHA-256 verification in \texttt{manifest.json} and exposed through \texttt{FrozenCellTypeClassifier} and the \texttt{predict-neuropixels} CLI. Software tests passed $40/40$ cases in \texttt{pytest}, and standalone CLI inference reproduced frozen Stage~2.4b predictions across 222 real IBL probe units with $100.0\%$ class agreement ($\max |\Delta p| \le 1.39 \times 10^{-7}$).
+
+\section*{Code and Data Availability}
+Source code, analysis pipelines, and reproducible verification suites are available at \url{https://github.com/manderson3606/asd-celltype-classifier} and archived at Zenodo (\href{https://doi.org/\zenodoVersionDOI}{\texttt{\zenodoVersionDOI}}; Concept DOI \href{https://doi.org/\zenodoConceptDOI}{\texttt{\zenodoConceptDOI}}). Pre-packaged frozen model weights (\texttt{allen\_to\_ibl\_nemo\_inlp\_v1.tar.gz}, SHA-256 \texttt{4ba4fe4e43a9d5a927551353870f56051425926f6a115dbe4b40914f32a44edb}) are hosted on GitHub Releases (\href{\githubReleaseURL}{\texttt{v0.1.1}}). Underlying Allen Brain Observatory and IBL 2025 Autism datasets are publicly accessible via AllenSDK/S3 and IBL \texttt{ONE-api}.
+
+\section*{Acknowledgements}
+We thank the Allen Institute for Brain Science and the International Brain Laboratory (including Jean-Paul Noel and collaborators) for open release of the Neuropixels electrophysiology datasets.
+
+\section*{Author Contributions}
+M.A.\ conceived the study, designed and implemented the cross-lab modeling, validation, false-positive audits, and software packaging, performed all statistical analyses, and wrote the manuscript.
+
+\section*{Competing Interests}
+The author declares no competing interests.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+
+\beginsupplement
+
+\section*{Supplementary Information}
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_1/confusion_matrices.png}
+  \caption{Step 2.1 pre-Visual Behavior confusion matrices.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_1/ibl_ccg_validation.png}
+  \caption{Step 2.1 IBL WT visual CCG enrichment.}
+\end{subfigure}\\[6pt]
+\begin{subfigure}[t]{0.85\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_1/laminar_profiles.png}
+  \caption{CCF-anchored normalized cortical depth profiles across Allen and IBL WT visual cortex.}
+\end{subfigure}
+\caption{\textbf{Step 2.1 pre-Visual Behavior tabular baseline and CCF depth calibration.} Anchoring depth to CCF anatomical boundaries eliminates probe-truncation depth shifts.}
+\label{fig:s1}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_2/confusion_matrices.png}
+  \caption{Step 2.2 VC28 + Visual Behavior \texttt{v0.5.0} LOMO confusion matrices.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_2/ibl_ccg_validation.png}
+  \caption{Dual-tier (\texttt{strict\_lbl1} and \texttt{strict\_plus\_rp\_amp35}) IBL WT CCG validation.}
+\end{subfigure}\\[6pt]
+\begin{subfigure}[t]{0.85\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_2/laminar_profiles.png}
+  \caption{Step 2.2 laminar depth profiles across Allen and IBL WT.}
+\end{subfigure}
+\caption{\textbf{Step 2.2 Visual Behavior \texttt{v0.5.0} integration and dual-tier IBL WT validation.} Short-latency optotagging and \texttt{v0.5.0} amplitude calibration expand SST/VIP counts while preserving cross-lab waveform parity.}
+\label{fig:s2}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_3/ibl_ccg_validation.png}
+  \caption{Step 2.3 IBL visual CCG validation.}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.49\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_3/laminar_profiles.png}
+  \caption{Step 2.3 IBL visual laminar profiles.}
+\end{subfigure}\\[6pt]
+\begin{subfigure}[t]{0.90\textwidth}
+  \centering
+  \includegraphics[width=\textwidth]{reports/step2_4b/test_a_firing_ei_balance.png}
+  \caption{Stage 2.4b baseline firing rates, irregularity, and E:I ratio overview across genotypes.}
+\end{subfigure}
+\caption{\textbf{Step 2.3 IBL visual benchmarks and Stage 2.4b baseline firing/E:I overview.} Unhardened Stage 2.4b E:I contrasts motivate the mouse-permutation and circularity audits in Figure~\ref{fig:fp_audit}.}
+\label{fig:s3}
+\end{figure}
+
+\end{document}

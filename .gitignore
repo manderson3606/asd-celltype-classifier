@@ -31,6 +31,18 @@ exports/
 .DS_Store
 .env
 
+# LaTeX build outputs
+manuscript/*.aux
+manuscript/*.bbl
+manuscript/*.blg
+manuscript/*.fdb_latexmk
+manuscript/*.fls
+manuscript/*.out
+manuscript/*.pdf
+manuscript/*.synctex.gz
+manuscript/*.toc
+manuscript/*.zip
+
 # Stage 2.7+ reports reserved for separate paper
 reports/step2_7/
 reports/step2_8/
