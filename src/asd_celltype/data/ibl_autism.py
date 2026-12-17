@@ -144,7 +144,7 @@ def _get_probe_file(
     sub = probe_dsets[probe_dsets["rel_path"] == target_rel]
     if sub.empty:
         return None
-    did = str(sub.index[0])
+    did = str(sub.index[0][1]) if isinstance(sub.index, pd.MultiIndex) else str(sub.index[0])
     rel_path = str(sub.iloc[0]["rel_path"])
     local = _local_dataset_path(cache_dir, sess_row, rel_path)
     if not local.exists() or local.stat().st_size == 0:

@@ -34,6 +34,9 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("pretrain-nemo", help="Run NEMO contrastive + 3-way CORAL pretraining on WT units")
     sub.add_parser("eval-nemo", help="Evaluate NEMO/stacked heads on 51-mouse LOMO CV & IBL WT CCG")
     sub.add_parser("stage2-4a", help="Run INLP nullspace test & blinded WT frontal cortex gate (WT-only)")
+    sub.add_parser("download-asd-cohort", help="Download all cortical probes & trial tables across WT/Fmr1/Cntnap2/Shank3B")
+    sub.add_parser("extract-asd-cohort", help="Extract ASD+WT cortical units, CCGs, edges, frozen predictions & priors")
+    sub.add_parser("run-stage2-4b", help="Run Gate 2.4b-1 integrity audit and Gate 2.4b-2 neurobiology analyses")
     return parser
 
 
@@ -140,6 +143,29 @@ def main(argv: list[str] | None = None) -> int:
 
         inlp_res = run_inlp_ablation(cfg)
         run_wt_frontal_gate(cfg, inlp_res)
+        return 0
+
+    if args.command == "download-asd-cohort":
+        from asd_celltype.data.ibl_asd_cohort import download_asd_cortical_cohort
+
+        download_asd_cortical_cohort(cfg)
+        return 0
+
+    if args.command == "extract-asd-cohort":
+        from asd_celltype.data.ibl_asd_cohort import extract_full_asd_cohort
+
+        extract_full_asd_cohort(cfg)
+        return 0
+
+    if args.command == "run-stage2-4b":
+        from asd_celltype.validation.asd_integrity import run_integrity_audit
+        from asd_celltype.validation.asd_neurobiology import run_neurobiology_analysis
+
+        audit = run_integrity_audit(cfg)
+        if not audit["gate_2_4b1"]["gate_2_4b1_passed"]:
+            print("[GATE 2.4b-1 FAILED] Halting before Gate 2.4b-2; inspect reports/step2_4b/integrity_audit.json.")
+            return 3
+        run_neurobiology_analysis(cfg)
         return 0
 
     parser.error(f"Unknown command: {args.command}")

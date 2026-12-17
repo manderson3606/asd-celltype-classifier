@@ -14,7 +14,7 @@ Cross-lab Neuropixels cell-type classifiers trained on Allen Brain Observatory o
 | --- | --- | --- | --- |
 | Primary Training (NP 1.0) | Allen Visual Coding – Neuropixels (public S3 NWBs) | 28 Cre;Ai32 sessions (8 Pvalb, 12 Sst, 8 Vip) | Direct `h5py` NWB reading; no `allensdk` pin conflicts |
 | Supplemental Training (NP 1.0) | Allen Visual Behavior – Neuropixels (v0.5.0+) | 23 mice (12 Sst, 11 Vip) | Paired active-task & passive-replay blocks |
-| Target ASD Dataset (NP 1.0) | IBL 2025 Autism Release (`angelaki_mouseASD` via `ONE-api`) | 364 insertions, 62 mice (WT, Fmr1, Cntnap2, Shank3B); 86 WT isocortex probes cached | Strips top 15 headstage-dropout channels |
+| Target ASD Dataset (NP 1.0) | IBL 2025 Autism Release (`angelaki_mouseASD` via `ONE-api`) | 364 insertions, 62 mice (WT, Fmr1, Cntnap2, Shank3B); `309` deduplicated isocortex probes cached (`222` valid probes / `52` mice / `7,152` negative-spike units extracted) | Strips top 15 headstage-dropout channels |
 
 ## Compute & Storage Layout
 
@@ -42,6 +42,11 @@ cd /home/matta/projects/asd-celltype-classifier
 
 # Stage 2.4a: INLP domain-debiasing ablation & blinded WT frontal gate (WT-only)
 .venv/bin/asd-celltype --config configs/step2_4a.yaml stage2-4a
+
+# Stage 2.4b: ASD cohort unblinding (WT, Fmr1, Cntnap2, Shank3B)
+.venv/bin/asd-celltype --config configs/step2_4b.yaml download-asd-cohort
+.venv/bin/asd-celltype --config configs/step2_4b.yaml extract-asd-cohort
+.venv/bin/asd-celltype --config configs/step2_4b.yaml run-stage2-4b
 ```
 
 ## Step 2.2 Results: VC28 + Visual Behavior `v0.5.0` & Tiered IBL WT Validation (`reports/step2_2/`)
@@ -123,7 +128,39 @@ cd /home/matta/projects/asd-celltype-classifier
     - `stacked_multimodal_no_depth_raw`: **OR = `14.80`**, Fisher's **`p = 2.94e-9`** (`MOs` `n = 432`: OR = `58.67, p = 1.75e-7`; `ACA` `n = 395`: OR = `7.35, p = 1.66e-3`); circularity agreement **`92.1%`**.
 - See [reports/step2_4a/metrics.json](reports/step2_4a/metrics.json), [inlp_ablation.png](reports/step2_4a/inlp_ablation.png), [frontal_wt_ccg_validation.png](reports/step2_4a/frontal_wt_ccg_validation.png), and [frontal_vs_visual_proportions.png](reports/step2_4a/frontal_vs_visual_proportions.png).
 
-## Next Steps (Stage 2.4b)
+## Stage 2.4b Results: ASD Cohort Unblinding & Mouse-Clustered Neurobiology (`reports/step2_4b/`)
 
-1. **Stage 2.4b — ASD Cohort Unblinding (*Fmr1*, *Cntnap2*, *Shank3B* vs *WT*)**: Download & extract cortical insertions across all 62 mice, run per-genotype CCG & circularity integrity checks, and test subtype-specific baseline/evoked firing, E:I balance, and visual → frontal subjective-prior (`trials.probabilityLeft`) shifts using mouse-level mixed-effects models.
+- **Full Isocortical ASD Cohort (`ibl_asd_all_ctx_units.parquet`)**:
+  - `320` cortical probe entries across `170` unique sessions downloaded (`0` probe errors, `4` missing trial tables); deduplicated across dual `iblsorter`/`pykilosort` sortings to `309` unique `(eid, probe)` insertions (`Fmr1: 91`, `WT: 86`, `Cntnap2: 66`, `Shank3B: 66`).
+  - Extracted **`7,152`** negative-spike cortical units (`strict_lbl1 = 4,295`) across **`52` mice** / **`222` valid probes** (`WT: 1,832 / 14m`, `Fmr1: 1,837 / 13m`, `Cntnap2: 1,722 / 11m`, `Shank3B: 1,761 / 14m`) + **`2,307` monosynaptic CCG edges**, scored strictly with **frozen** WT-trained NEMO + `INLP k=4` + locked `stacked_multimodal_no_depth_raw` (`mm_raw`) and `stacked_wf_only_raw` (`wf_raw`) heads.
+
+### Gate 2.4b-1 — Per-Genotype Classifier Integrity & Circularity Audit (**PASSED**)
+
+- **Independent Per-Genotype CCG Validation (`All_Cortex`, `mm_raw` / `wf_raw`)**:
+  - `WT` (`n = 1,832, 14m`): `MM OR = 10.49` (`p = 5.67e-12`, `[[258, 76], [11, 34]]`), `WF OR = 8.81` (`p = 4.78e-11`); 4-class agreement `91.2%` (`broad = 94.9%`); `EXC = 85.9%`, `PV = 5.2%`, `SST = 7.8%`, `VIP = 1.2%`.
+  - `Fmr1` (`n = 1,837, 13m`): `MM OR = 11.13` (`p = 1.28e-10`, `[[271, 35], [16, 23]]`), `WF OR = 11.92` (`p = 5.90e-11`); 4-class agreement `92.2%` (`broad = 94.4%`); `EXC = 87.6%`, `PV = 3.3%`, `SST = 8.5%`, `VIP = 0.7%`.
+  - `Cntnap2` (`n = 1,722, 11m`): `MM OR = 13.24` (`p = 6.23e-14`, `[[254, 81], [9, 38]]`), `WF OR = 6.03` (`p = 7.32e-9`); 4-class agreement `90.7%` (`broad = 93.2%`); `EXC = 85.6%`, `PV = 3.9%`, `SST = 9.2%`, `VIP = 1.3%`.
+  - `Shank3B` (`n = 1,761, 14m`): `MM OR = 20.47` (`p = 2.71e-20`, `[[319, 67], [10, 43]]`), `WF OR = 11.50` (`p = 4.44e-15`); 4-class agreement `91.4%` (`broad = 94.7%`); `EXC = 87.7%`, `PV = 4.9%`, `SST = 6.2%`, `VIP = 1.2%`.
+- **Region Split (`mm_raw`)**: `Frontal_All` passes strongly in every strain (`WT OR = 14.37, p = 2.66e-9`; `Fmr1 OR = 14.71, p = 5.81e-10`; `Cntnap2 OR = 10.21, p = 2.36e-5`; `Shank3B OR = 18.43, p = 9.75e-12`); `Visual` passes in `WT` (`OR = 9.33, p = 3.55e-4`), `Cntnap2` (`OR = 14.06, p = 8.70e-5`), and `Shank3B` (`OR = 24.00, p = 3.05e-6`), with small sample size in `Fmr1 Visual` (`n = 245`, `37` CCG units: `OR = 3.13, p = 0.291`).
+- **CCG-Verified Spike-Shape Invariance**: Across all 18 MixedLM tests (`wf_duration_ms`, `wf_repolarization_slope`, `wf_halfwidth_ms` on `EXC_CCG` and `INH_CCG` units), **`0/18` reached BH-FDR significance** (`min q = 0.814`, e.g., `INH_CCG wf_duration_ms Cntnap2`: `beta = +0.0560, p = 0.0917, q = 0.814`).
+
+### Gate 2.4b-2 — Mouse-Clustered MixedLM Neurobiology (`1 | subject`, `probe_uid` nested; 200 IBL Pseudosessions)
+
+- **BH-FDR Significant Findings (`q < 0.05`) — Local Visual Synaptic CCG Strength (`Test A3`, `edge_strength |z|`)**:
+  - `Visual INH->EXC` in `Cntnap2`: **`beta = +1.865 ± 0.525, p = 3.80e-4, q = 6.46e-3`** (`mut_mean = 7.44` vs `wt_mean = 5.29`, Mann–Whitney `p = 9.52e-3`, `18` edges / `4` mice vs `12` / `6m`).
+  - `Visual EXC->INH` in `Fmr1`: **`beta = +34.526 ± 11.137, p = 1.94e-3, q = 1.65e-2`** (`mut_mean = 63.49` vs `wt_mean = 34.16`, `mw_p = 0.0849`, `17` edges / `3` mice vs `23` / `8m`; interpret cautiously given `n = 3` mutant mice).
+- **Unit-Level Test A (Firing Rate, `LV_R`, `burst_index_6ms`) & Probe E:I Ratios (`0` BH-FDR `q < 0.05` hits; `min q = 0.301` / `0.646`)**:
+  - Nominal trends replicating across `mm_raw`, `wf_raw`, and `strict_lbl1` (`p < 0.05` in all three):
+    - `Fmr1 Frontal_All EXC log10_firing_rate`: `beta = -0.140 ± 0.056, p = 1.29e-2, wf_p = 1.78e-2, strict_p = 5.94e-3, q = 0.301` (`ACA EXC`: `beta = -0.152, p = 1.51e-2`).
+    - `Cntnap2 MOs EXC log10_firing_rate`: `beta = +0.145 ± 0.050, p = 3.66e-3, wf_p = 1.05e-2, strict_p = 1.46e-2, q = 0.301`.
+  - Nominal probe E:I ratio trend: `Cntnap2 ACA log_ei_pv` (`beta = +0.355, p = 0.0257, q = 0.646`).
+- **Unit-Level Test B (200-Pseudosession Drift-Corrected Block-Prior Encoding) & `Visual × Frontal` Interactions (`0` BH-FDR `q < 0.05` hits; `min q = 0.147` / `0.295`)**:
+  - Nominal `mm_raw` + `wf_raw` replicated trends:
+    - `Shank3B Frontal_All INH` low-contrast prior `z`: `beta = -0.355 ± 0.120, p = 3.11e-3, wf_p = 6.95e-3, q = 0.161` (`MOs INH`: `beta = -0.293, p = 7.68e-3, wf_p = 1.96e-4`; `Frontal PV`: `beta = -0.357, p = 2.27e-2, wf_p = 8.88e-4`; `Frontal SST`: `beta = -0.353, p = 1.13e-2, wf_p = 2.24e-2, strict_p = 0.379`).
+    - `Cntnap2 MOs EXC` pre-stimulus prior `sig` fraction: `beta = -0.037 ± 0.012, p = 1.90e-3, wf_p = 4.48e-3, strict_p = 0.0815, q = 0.147`.
+    - `Shank3B MOs EXC` high-contrast prior `z`: `beta = -0.514 ± 0.187, p = 5.98e-3, wf_p = 4.90e-3, strict_p = 0.0204, q = 0.170`.
+    - `Fmr1 ACA EXC` low-contrast prior `z`: `beta = +0.197 ± 0.075, p = 8.79e-3, wf_p = 1.78e-2, strict_p = 0.0112, q = 0.170`.
+  - Nominal `Visual × Frontal` interactions (`p < 0.05`): `Cntnap2 PV` low-contrast (`beta = -0.766, p = 0.0154`), `Shank3B SST` low-contrast (`beta = -0.710, p = 0.0164`), `Cntnap2 INH` pre-stim `sig` (`beta = +0.0617, p = 0.0364`).
+  - Exploratory `VIP`: `Shank3B Visual VIP` pre-stimulus prior `z` (`beta = -1.097, p = 0.0436, wf_p = 0.0359`).
+- See [reports/step2_4b/integrity_audit.json](reports/step2_4b/integrity_audit.json), [neurobiology_results.json](reports/step2_4b/neurobiology_results.json), [summary_tables.md](reports/step2_4b/summary_tables.md), [integrity_audit.png](reports/step2_4b/integrity_audit.png), [test_a_firing_ei_balance.png](reports/step2_4b/test_a_firing_ei_balance.png), and [test_b_prior_encoding_by_celltype.png](reports/step2_4b/test_b_prior_encoding_by_celltype.png).
 

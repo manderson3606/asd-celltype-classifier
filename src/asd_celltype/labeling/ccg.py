@@ -68,7 +68,8 @@ def analyze_session_ccgs(
     spike_times_by_unit: dict[Any, np.ndarray],
     unit_groups: dict[Any, Any] | None = None,
     cfg_ccg: dict[str, Any] | None = None,
-) -> dict[Any, dict[str, Any]]:
+    return_edges: bool = False,
+) -> dict[Any, dict[str, Any]] | tuple[dict[Any, dict[str, Any]], list[dict[str, Any]]]:
     """Compute short-latency monosynaptic CCG metrics for all units within each probe/group.
 
     Parameters
@@ -76,10 +77,11 @@ def analyze_session_ccgs(
     spike_times_by_unit : mapping unit_id -> sorted 1D spike times in seconds
     unit_groups : optional mapping unit_id -> probe_id (pairs only tested within same probe)
     cfg_ccg : config dict from cfg['ccg']
+    return_edges : if True, also return list of significant monosynaptic edge dicts
 
     Returns
     -------
-    Per-unit summary dict with n_exc_targets, n_inh_targets, max_exc_z, min_inh_z, ccg_label.
+    Per-unit summary dict (and edge list when return_edges=True).
     """
     p = cfg_ccg or {}
     max_lag_ms = float(p.get("max_lag_ms", 25.0))
@@ -125,6 +127,7 @@ def analyze_session_ccgs(
         uid: np.ascontiguousarray(np.sort(st.astype(np.float64)))
         for uid, st in spike_times_by_unit.items()
     }
+    edges: list[dict[str, Any]] = []
 
     for gid, uids in groups.items():
         n = len(uids)
@@ -153,9 +156,9 @@ def analyze_session_ccgs(
                 counts_clean[zero_mask] = np.median(counts_clean[~zero_mask])
                 base_fwd = _jitter_baseline(counts_clean, kernel)
 
-                for direction, c_arr, b_arr in (
-                    (u_pre, counts_fwd, base_fwd),
-                    (u_post, counts_fwd[::-1], base_fwd[::-1]),
+                for direction, target, c_arr, b_arr in (
+                    (u_pre, u_post, counts_fwd, base_fwd),
+                    (u_post, u_pre, counts_fwd[::-1], base_fwd[::-1]),
                 ):
                     c_pos = c_arr[mono_pos_mask]
                     b_pos = b_arr[mono_pos_mask]
@@ -185,6 +188,18 @@ def analyze_session_ccgs(
                         if p_exc <= exc_p_thr:
                             results[direction]["n_exc_targets"] += 1
                             is_exc_pair = True
+                            if return_edges:
+                                edges.append(
+                                    {
+                                        "group": gid,
+                                        "pre_unit": direction,
+                                        "post_unit": target,
+                                        "sign": "EXC",
+                                        "z_score": best_exc_z,
+                                        "p_value": p_exc,
+                                        "ratio": best_exc_ratio,
+                                    }
+                                )
 
                     # Inhibitory trough criterion (requires sufficient baseline rate;
                     # suppress when pair shows symmetric network-burst synchrony)
@@ -212,6 +227,18 @@ def analyze_session_ccgs(
                                 p_inh = float(poisson.cdf(int(c_pos[min_idx]), float(b_inh[min_idx])))
                                 if p_inh <= inh_p_thr:
                                     results[direction]["n_inh_targets"] += 1
+                                    if return_edges:
+                                        edges.append(
+                                            {
+                                                "group": gid,
+                                                "pre_unit": direction,
+                                                "post_unit": target,
+                                                "sign": "INH",
+                                                "z_score": best_inh_z,
+                                                "p_value": p_inh,
+                                                "ratio": float(c_pos[min_idx] / np.maximum(b_inh[min_idx], 1e-3)),
+                                            }
+                                        )
 
     for uid, res in results.items():
         if res["n_exc_targets"] >= 1 and res["n_inh_targets"] == 0:
@@ -223,4 +250,6 @@ def analyze_session_ccgs(
         elif res["n_inh_targets"] >= 2 and res["n_exc_targets"] == 1:
             res["ccg_label"] = "INH_CCG"
 
+    if return_edges:
+        return results, edges
     return results
