@@ -6,8 +6,8 @@
 \usepackage[margin=0.95in]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
-\usepackage{subcaption}
 \usepackage[font=small,labelfont=bf]{caption}
+\usepackage{subcaption}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{xcolor}
@@ -153,9 +153,9 @@ Before unblinding any ASD genotype, we executed a pre-specified \textbf{Blinded 
   \includegraphics[width=\textwidth]{reports/step2_3/embedding_alignment.png}
   \caption{WT cross-lab embedding alignment across VC, VB, and IBL.}
 \end{subfigure}\\[6pt]
-\begin{subfigure}[t]{0.95\textwidth}
+\begin{subfigure}[t]{0.84\textwidth}
   \centering
-  \includegraphics[width=\textwidth]{reports/step2_3/confusion_matrices.png}
+  \includegraphics[width=\textwidth,height=0.42\textheight,keepaspectratio]{reports/step2_3/confusion_matrices.png}
   \caption{51-mouse Allen LOMO confusion matrices across NEMO and stacked heads.}
 \end{subfigure}
 \caption{\textbf{Multi-view contrastive pretraining (NEMO) and 51-mouse Allen LOMO cross-validation (Step 2.3).} \textbf{(a)} Pretraining dynamics over 35 epochs on 21,184 WT-only cortical units (10,331 Allen VC, 9,021 Allen VB, 1,832 IBL WT): symmetric cross-modal InfoNCE and total loss (left), 3-way CORAL domain penalty and Visual Behavior within-neuron active-vs-passive ACG alignment penalty (middle; final active-vs-passive cosine $= 0.887$, 512-way cross-modal retrieval $\text{top-1} = 0.191$, $\text{top-5} = 0.449$), and 5-fold linear domain-probe AUCs before and after CORAL pretraining (right). \textbf{(b)} Two-dimensional PCA projections of CORAL-aligned 96-dimensional NEMO waveform (left) and 3D ACG (right) embeddings colored by recording domain (top) and by curated Allen ground-truth cell class (3,999 \texttt{EXC}, 125 \texttt{PV}, 320 \texttt{SST}, 45 \texttt{VIP}; bottom). \textbf{(c)} Mouse-grouped 51-mouse Leave-One-Mouse-Out (LOMO) cross-validation confusion matrices (row-normalized) comparing standalone NEMO heads (\texttt{nemo\_wf\_only}, \texttt{nemo\_multimodal\_plus\_depth}) against stacked NEMO+tabular ensembles (\texttt{stacked\_wf\_only}, \texttt{stacked\_multimodal\_plus\_depth}; 4c $\text{macro-}F_1 = 0.754$ calibrated / $0.763$ raw, \texttt{SST} $F_1 = 0.759$, \texttt{VIP} $F_1 = 0.545$, \texttt{VIP} $\text{ROC-AUC} = 0.905$, \texttt{PV vs.\ EXC} $F_1 = 0.816$).}
