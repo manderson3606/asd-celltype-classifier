@@ -501,8 +501,9 @@ def _plot_synaptic_efficacy(syn_res: dict[str, Any], out_path: Path) -> None:
         axes[0].bar(x + (ri - 1) * w, vals, width=w, label=lbl, color=col)
     axes[0].set_xticks(x)
     axes[0].set_xticklabels([m[0] for m in metrics_p1], fontsize=8.5)
-    axes[0].set_ylabel("|Spearman rho| with Baseline / FR")
-    axes[0].set_title("Rate Dependence: Raw |z| vs Rate-Invariant Metrics", fontsize=9.5)
+    axes[0].tick_params(axis="y", labelsize=8.5)
+    axes[0].set_ylabel("|Spearman rho| with Baseline / FR", fontsize=9.5)
+    axes[0].set_title("Rate Dependence: Raw |z| vs Rate-Invariant Metrics", fontsize=10, pad=8)
     axes[0].legend(fontsize=8)
 
     # Panel 2: Focal synaptic effects (mouse means) for Cntnap2 INH->EXC frac_supp & Fmr1 Visual EXC->INH log10(trans_prob)
@@ -540,13 +541,15 @@ def _plot_synaptic_efficacy(syn_res: dict[str, Any], out_path: Path) -> None:
     axes[1].bar(xp - 0.17, wt_m, yerr=wt_se, width=0.32, label="WT (norm=1.0)", color="#666666", capsize=3)
     axes[1].bar(xp + 0.17, mut_m, yerr=mut_se, width=0.32, label="Mutant", color="#377eb8", capsize=3)
     axes[1].axhline(1.0, color="black", linestyle=":")
+    top_heights = [max(wt_m[i] + wt_se[i], mut_m[i] + mut_se[i]) for i in range(len(focal))]
     for i, txt in enumerate(ann):
-        axes[1].text(xp[i], max(wt_m[i], mut_m[i]) + 0.12, txt, ha="center", va="bottom", fontsize=7.5)
+        axes[1].text(xp[i], top_heights[i] + 0.06, txt, ha="center", va="bottom", fontsize=8)
     axes[1].set_xticks(xp)
-    axes[1].set_xticklabels([f[0] for f in focal], fontsize=8)
-    axes[1].set_ylabel("Mouse Mean (Normalized to WT = 1.0)")
-    axes[1].set_ylim(0.0, max(mut_m + wt_m) + 0.55)
-    axes[1].set_title("Rate-Invariant Efficacy (Focal Audits)", fontsize=9.5)
+    axes[1].set_xticklabels([f[0] for f in focal], fontsize=8.5)
+    axes[1].tick_params(axis="y", labelsize=8.5)
+    axes[1].set_ylabel("Mouse Mean (Normalized to WT = 1.0)", fontsize=9.5)
+    axes[1].set_ylim(0.0, max(top_heights) + 0.42)
+    axes[1].set_title("Rate-Invariant Efficacy (Focal Audits)", fontsize=10, pad=8)
     axes[1].legend(fontsize=8)
 
     # Panel 3: LOMO sensitivity (beta range) for the 3 focal checks
@@ -566,14 +569,20 @@ def _plot_synaptic_efficacy(syn_res: dict[str, Any], out_path: Path) -> None:
             full_b = rec.get("beta", 0.5 * (lo + hi))
             axes[2].hlines(yp[i], lo, hi, colors="#377eb8", lw=4)
             axes[2].plot(full_b, yp[i], "o", color="#e41a1c", ms=7)
-            axes[2].text(hi, yp[i] + 0.14, f"max perm_p={aud['lomo_max_perm_p']:.3f}", fontsize=7.5, ha="right")
+            if hi < 5.0:
+                axes[2].text(max(hi, 0.0) + 1.0, yp[i], f"max perm_p={aud['lomo_max_perm_p']:.3f}", fontsize=8, ha="left", va="center")
+            else:
+                axes[2].text(hi, yp[i] + 0.16, f"max perm_p={aud['lomo_max_perm_p']:.3f}", fontsize=8, ha="right", va="bottom")
     axes[2].axvline(0.0, color="black", linestyle=":")
     axes[2].set_yticks(yp)
-    axes[2].set_yticklabels([x[0] for x in lomo_items], fontsize=8)
-    axes[2].set_xlabel("LOMO Beta Range (Full Beta = Red Dot)")
-    axes[2].set_title("Leave-One-Mouse-Out Jackknife Stability", fontsize=9.5)
+    axes[2].set_yticklabels([x[0] for x in lomo_items], fontsize=8.5)
+    axes[2].set_ylim(-0.45, len(lomo_items) - 0.25)
+    axes[2].margins(x=0.14)
+    axes[2].tick_params(axis="x", labelsize=8.5)
+    axes[2].set_xlabel("LOMO Beta Range (Full Beta = Red Dot)", fontsize=9.5)
+    axes[2].set_title("Leave-One-Mouse-Out Jackknife Stability", fontsize=10, pad=8)
 
-    plt.tight_layout()
+    fig.tight_layout(w_pad=2.2)
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
 

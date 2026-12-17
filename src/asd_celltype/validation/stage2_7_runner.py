@@ -80,7 +80,7 @@ def _plot_2d_neuron_heatmaps(
     unit_psth_z: np.ndarray,
     out_path: Path,
 ) -> None:
-    fig, axes = plt.subplots(2, 4, figsize=(18.5, 9.0), dpi=150)
+    fig, axes = plt.subplots(2, 4, figsize=(19.5, 9.2), dpi=150, constrained_layout=True)
     norm = TwoSlopeNorm(vmin=-2.5, vcenter=0.0, vmax=5.0)
     t_edges = (-0.20, 0.40)
 
@@ -116,14 +116,15 @@ def _plot_2d_neuron_heatmaps(
             for b in bounds[1:-1]:
                 ax.axhline(b, color="black", ls="-", lw=1.2)
             ax.set_yticks([y for y, _ in lbls])
-            ax.set_yticklabels([f"{t.splitlines()[0]}({t.splitlines()[1].strip('()')})" for _, t in lbls], fontsize=7.5)
-            ax.set_title(f"{reg} — {g} (n={mat.shape[0]})", fontsize=9.5)
+            ax.set_yticklabels([f"{t.splitlines()[0]} ({t.splitlines()[1].strip('()')})" for _, t in lbls], fontsize=8.0)
+            ax.tick_params(axis="x", labelsize=8.5)
+            ax.set_title(f"{reg} — {g} (n={mat.shape[0]})", fontsize=10, pad=6)
             if ri == 1:
-                ax.set_xlabel("Time from Stimulus Onset (s)", fontsize=9)
+                ax.set_xlabel("Time from Stimulus Onset (s)", fontsize=9.5)
 
     cbar = fig.colorbar(im, ax=axes.ravel().tolist(), shrink=0.72, pad=0.015)
     cbar.set_label("Baseline Z-Scored Firing Rate", fontsize=9.5)
-    fig.suptitle("2D Population Stimulus-Response Heatmaps (Preferred High Contrast, Sorted by Evoked Z)", fontsize=12, y=0.995)
+    fig.suptitle("2D Population Stimulus-Response Heatmaps (Preferred High Contrast, Sorted by Evoked Z)", fontsize=12)
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
 
@@ -189,7 +190,7 @@ def _plot_exc_inh_xcorr_jpsth(
     jpsth_arr: np.ndarray,
     out_path: Path,
 ) -> None:
-    fig, axes = plt.subplots(2, 4, figsize=(19.0, 8.8), dpi=150)
+    fig, axes = plt.subplots(2, 4, figsize=(20.0, 9.2), dpi=150, constrained_layout=True)
     gen_colors = {"WT": "#4d4d4d", "Fmr1": "#e41a1c", "Cntnap2": "#377eb8", "Shank3B": "#4daf4a"}
     mm = probe_df[probe_df["label_source"] == "mm_raw"]
     lags_ms = np.arange(-50, 51) * 2.0
@@ -214,10 +215,11 @@ def _plot_exc_inh_xcorr_jpsth(
         ax.axvline(0.0, color="black", ls="--", lw=0.9)
         ax.axhline(0.0, color="gray", ls=":", lw=0.8)
         ax.set_xlim(-80.0, 80.0)
-        ax.set_xlabel("Lag t_INH - t_EXC (ms)")
-        ax.set_ylabel("Kernel Cross-Corr R(lag)")
-        ax.set_title(f"{reg}: EXC-Kernel ★ INH-Kernel Lag Curve", fontsize=9.5)
-        ax.legend(fontsize=7.5)
+        ax.tick_params(labelsize=8.5)
+        ax.set_xlabel("Lag t_INH - t_EXC (ms)", fontsize=9.5)
+        ax.set_ylabel("Kernel Cross-Corr R(lag)", fontsize=9.5)
+        ax.set_title(f"{reg}: EXC-Kernel ★ INH-Kernel Lag Curve", fontsize=10, pad=6)
+        ax.legend(fontsize=8)
 
     # Row 1 Cols 2-3: 2D Colored Probe x Lag Heatmap (Visual INH & Frontal INH sorted by Genotype)
     norm_lag = TwoSlopeNorm(vmin=-0.5, vcenter=0.0, vmax=0.9)
@@ -232,7 +234,7 @@ def _plot_exc_inh_xcorr_jpsth(
                 continue
             rows_mat.append(lag_xcorr[gs.index.to_numpy()])
             bounds.append(bounds[-1] + len(gs))
-            lbls.append((0.5 * (bounds[-2] + bounds[-1]), f"{g} ({len(gs)})"))
+            lbls.append((0.5 * (bounds[-2] + bounds[-1]), f"{g}\n(n={len(gs)})"))
         if rows_mat:
             mat = np.vstack(rows_mat)
             im_lag = ax.imshow(
@@ -247,13 +249,14 @@ def _plot_exc_inh_xcorr_jpsth(
             for b in bounds[1:-1]:
                 ax.axhline(b, color="black", ls="-", lw=1.1)
             ax.set_yticks([y for y, _ in lbls])
-            ax.set_yticklabels([t for _, t in lbls], fontsize=7.5)
+            ax.set_yticklabels([t for _, t in lbls], fontsize=8.0)
+            ax.tick_params(axis="x", labelsize=8.5)
             ax.set_xlim(-80.0, 80.0)
-            ax.set_xlabel("Lag t_INH - t_EXC (ms)")
-            ax.set_title(f"{reg}: 2D Probe × Lag XCorr", fontsize=9.5)
+            ax.set_xlabel("Lag t_INH - t_EXC (ms)", fontsize=9.5)
+            ax.set_title(f"{reg}: 2D Probe × Lag XCorr", fontsize=10, pad=6)
     if im_lag is not None:
         cb1 = fig.colorbar(im_lag, ax=axes[0, 2:].ravel().tolist(), shrink=0.85, pad=0.02)
-        cb1.set_label("R(lag)", fontsize=8.5)
+        cb1.set_label("R(lag)", fontsize=9.0)
 
     # Row 2: 2D Colored 40x40 Shift-Corrected JPSTH Matrices in Visual Cortex across 4 genotypes
     norm_j = TwoSlopeNorm(vmin=-0.10, vcenter=0.0, vmax=0.30)
@@ -280,15 +283,16 @@ def _plot_exc_inh_xcorr_jpsth(
             ax.axvline(0.0, color="black", ls="--", lw=0.9)
             ax.axhline(0.0, color="black", ls="--", lw=0.9)
             ax.plot([-0.10, 0.30], [-0.10, 0.30], "k:", lw=0.8)
-            ax.set_xlabel("t_INH from Stim Onset (s)")
+            ax.tick_params(labelsize=8.5)
+            ax.set_xlabel("t_INH from Stim Onset (s)", fontsize=9.5)
             if ci == 0:
-                ax.set_ylabel("t_EXC from Stim Onset (s)")
-            ax.set_title(f"Visual JPSTH — {g} ({len(m_mats)}m)", fontsize=9.5)
+                ax.set_ylabel("t_EXC from Stim Onset (s)", fontsize=9.5)
+            ax.set_title(f"Visual JPSTH — {g} ({len(m_mats)}m)", fontsize=10, pad=6)
     if im_j is not None:
         cb2 = fig.colorbar(im_j, ax=axes[1, :].ravel().tolist(), shrink=0.85, pad=0.015)
-        cb2.set_label("Shift-Corrected Residual r(EXC, INH)", fontsize=8.5)
+        cb2.set_label("Shift-Corrected Residual r(EXC, INH)", fontsize=9.0)
 
-    fig.suptitle("Stage 2.7: EXC-Kernel ★ INH Cross-Correlation & Shift-Corrected 2D JPSTH Matrices", fontsize=12, y=0.995)
+    fig.suptitle("Stage 2.7: EXC-Kernel ★ INH Cross-Correlation & Shift-Corrected 2D JPSTH Matrices", fontsize=12)
     fig.savefig(out_path, bbox_inches="tight")
     plt.close(fig)
 
