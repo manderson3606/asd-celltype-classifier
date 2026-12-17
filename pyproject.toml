@@ -31,6 +31,9 @@ dependencies = [
 dev = [
     "pytest>=8.0",
 ]
+nemo = [
+    "torch>=2.2",
+]
 
 [project.scripts]
 asd-celltype = "asd_celltype.cli:main"

@@ -28,6 +28,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("extract-vb", help="Extract Allen Visual Behavior features (full, active, passive)")
     sub.add_parser("extract-ibl", help="Extract IBL WT cortical features and CCGs")
     sub.add_parser("train-eval", help="Train LOMO ensemble models and run IBL cross-lab validation")
+    sub.add_parser("download-ibl-wt-ctx", help="Download all WT isocortical IBL insertions (WT-only)")
+    sub.add_parser("extract-ibl-wt-ctx", help="Extract features/CCGs across all WT isocortical IBL probes")
+    sub.add_parser("extract-nemo-tensors", help="Extract canonical 2D waveform & 3D ACG tensors for NEMO")
+    sub.add_parser("pretrain-nemo", help="Run NEMO contrastive + 3-way CORAL pretraining on WT units")
+    sub.add_parser("eval-nemo", help="Evaluate NEMO/stacked heads on 51-mouse LOMO CV & IBL WT CCG")
     return parser
 
 
@@ -94,6 +99,38 @@ def main(argv: list[str] | None = None) -> int:
 
         train_artifacts = run_training_and_eval(cfg)
         run_cross_lab_validation(cfg, train_artifacts)
+        return 0
+
+    if args.command == "download-ibl-wt-ctx":
+        from asd_celltype.data.ibl_autism import download_wt_isocortex_insertions
+
+        download_wt_isocortex_insertions(cfg)
+        return 0
+
+    if args.command == "extract-ibl-wt-ctx":
+        from asd_celltype.data.ibl_autism import run_ibl_wt_isocortex_extraction
+
+        run_ibl_wt_isocortex_extraction(cfg)
+        return 0
+
+    if args.command == "extract-nemo-tensors":
+        from asd_celltype.features.nemo_tensors import build_nemo_tensor_dataset
+
+        build_nemo_tensor_dataset(cfg)
+        return 0
+
+    if args.command == "pretrain-nemo":
+        from asd_celltype.models.nemo_contrastive import pretrain_nemo
+
+        pretrain_nemo(cfg)
+        return 0
+
+    if args.command == "eval-nemo":
+        from asd_celltype.models.nemo_heads import run_step2_3_heads
+        from asd_celltype.validation.nemo_validation import run_step2_3_validation
+
+        artifacts = run_step2_3_heads(cfg)
+        run_step2_3_validation(cfg, artifacts)
         return 0
 
     parser.error(f"Unknown command: {args.command}")

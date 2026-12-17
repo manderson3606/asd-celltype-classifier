@@ -183,18 +183,17 @@ def list_probe_insertions(
     return pd.DataFrame(records)
 
 
-def select_wt_visual_insertions(
-    cfg: dict[str, Any],
-    max_insertions: int | None = None,
-) -> pd.DataFrame:
-    """Scan tiny 3 KB channel CCF files across WT insertions to find visual-cortex probes."""
+def _annotate_wt_insertions(cfg: dict[str, Any]) -> pd.DataFrame:
+    """Scan tiny 3 KB channel CCF files across WT insertions only."""
     cache_dir = Path(cfg["paths"]["ibl_cache_dir"])
     sessions, datasets = ensure_ibl_cache(cache_dir)
     insertions = list_probe_insertions(sessions, datasets)
     wt = insertions[insertions["genotype"] == "WT"].copy()
+    assert bool((wt["genotype"] == "WT").all()), "Non-WT genotype leaked into WT selection!"
 
     br = BrainRegions()
     vis_counts: list[int] = []
+    fro_counts: list[int] = []
     ctx_counts: list[int] = []
     regions_list: list[str] = []
 
@@ -209,27 +208,39 @@ def select_wt_visual_insertions(
         )
         if ch_path is None:
             vis_counts.append(0)
+            fro_counts.append(0)
             ctx_counts.append(0)
             regions_list.append("")
             continue
         ccf_ids = np.load(ch_path)
         acronyms = br.id2acronym(ccf_ids)
         n_vis = sum(1 for a in acronyms if is_visual_cortex_acronym(str(a)))
+        n_fro = sum(1 for a in acronyms if is_frontal_cortex_acronym(str(a)))
         n_ctx = sum(1 for a in acronyms if is_isocortex_acronym(str(a)))
         vis_counts.append(n_vis)
+        fro_counts.append(n_fro)
         ctx_counts.append(n_ctx)
         uniq = sorted({str(a) for a in acronyms if is_isocortex_acronym(str(a))})
         regions_list.append(",".join(uniq[:8]))
 
     wt["n_vis_channels"] = vis_counts
+    wt["n_fro_channels"] = fro_counts
     wt["n_ctx_channels"] = ctx_counts
     wt["ctx_regions"] = regions_list
+    return wt
+
+
+def select_wt_visual_insertions(
+    cfg: dict[str, Any],
+    max_insertions: int | None = None,
+) -> pd.DataFrame:
+    """Select WT visual-cortex probe insertions."""
+    wt = _annotate_wt_insertions(cfg)
     wt_vis = wt[wt["n_vis_channels"] > 0].sort_values(
         by=["n_vis_channels", "subject", "eid"], ascending=[False, True, True]
     )
 
     if max_insertions is not None:
-        # Prefer distinct mice first, then backfill if max_insertions > n_distinct_mice
         distinct_mouse = wt_vis.groupby("subject", group_keys=False).head(1)
         if len(distinct_mouse) >= max_insertions:
             wt_vis = distinct_mouse.head(max_insertions)
@@ -238,6 +249,16 @@ def select_wt_visual_insertions(
             wt_vis = pd.concat([distinct_mouse, extra])
 
     return wt_vis.reset_index(drop=True)
+
+
+def select_wt_isocortex_insertions(cfg: dict[str, Any]) -> pd.DataFrame:
+    """Select all WT isocortical probe insertions (strictly WT-only)."""
+    wt = _annotate_wt_insertions(cfg)
+    wt_ctx = wt[wt["n_ctx_channels"] > 0].sort_values(
+        by=["n_ctx_channels", "subject", "eid"], ascending=[False, True, True]
+    )
+    assert bool((wt_ctx["genotype"] == "WT").all()), "Non-WT genotype leaked into WT isocortex selection!"
+    return wt_ctx.reset_index(drop=True)
 
 
 def inventory_autism_insertions(cfg: dict[str, Any]) -> dict[str, Any]:
@@ -266,26 +287,42 @@ def inventory_autism_insertions(cfg: dict[str, Any]) -> dict[str, Any]:
     return summary
 
 
-def download_poc_insertions(cfg: dict[str, Any]) -> list[str]:
-    """Download required ephys files for the selected PoC WT visual-cortex insertions."""
+def _download_insertions_table(cfg: dict[str, Any], insertions_df: pd.DataFrame) -> list[str]:
+    """Download required ephys files for a selected WT insertions table."""
+    assert bool((insertions_df["genotype"] == "WT").all()), "Refusing to download non-WT insertions here."
     cache_dir = Path(cfg["paths"]["ibl_cache_dir"])
     sessions, datasets = ensure_ibl_cache(cache_dir)
-    wt_vis = select_wt_visual_insertions(
-        cfg, max_insertions=cfg["poc"].get("ibl_wt_insertions")
-    )
     downloaded_ids: list[str] = []
-    for _, ins in wt_vis.iterrows():
+    for _, ins in insertions_df.iterrows():
         eid = ins["eid"]
         prefix = ins["probe_prefix"]
         s_row = sessions.loc[eid]
         p_dsets = datasets.loc[eid]
         p_dsets = p_dsets[p_dsets["rel_path"].str.startswith(prefix + "/")]
         tag = f"{ins['subject']}_{eid[:8]}_{ins['probe_name']}"
-        print(f"Downloading IBL WT {tag} ({ins['n_vis_channels']} VIS channels)...")
+        print(
+            f"Downloading IBL WT {tag} ({ins['n_ctx_channels']} ctx / "
+            f"{ins['n_vis_channels']} VIS / {ins.get('n_fro_channels', 0)} FRO ch)..."
+        )
         for fname in REQUIRED_PROBE_FILES:
             _get_probe_file(cache_dir, s_row, p_dsets, prefix, fname, show_progress=False)
         downloaded_ids.append(f"{eid}/{prefix}")
     return downloaded_ids
+
+
+def download_poc_insertions(cfg: dict[str, Any]) -> list[str]:
+    """Download required ephys files for the selected PoC WT visual-cortex insertions."""
+    wt_vis = select_wt_visual_insertions(
+        cfg, max_insertions=cfg["poc"].get("ibl_wt_insertions")
+    )
+    return _download_insertions_table(cfg, wt_vis)
+
+
+def download_wt_isocortex_insertions(cfg: dict[str, Any]) -> list[str]:
+    """Download required ephys files for all WT isocortical insertions (including frontal)."""
+    wt_ctx = select_wt_isocortex_insertions(cfg)
+    print(f"Downloading/verifying {len(wt_ctx)} WT isocortical insertions (WT-only)...")
+    return _download_insertions_table(cfg, wt_ctx)
 
 
 def identify_dropped_top_channels(
@@ -515,21 +552,20 @@ def extract_insertion_cortical_units(
     return df
 
 
-def run_ibl_extraction(cfg: dict[str, Any]) -> Path:
-    """Extract features and CCGs from the selected PoC IBL WT visual-cortex insertions."""
+def _extract_insertions_table(
+    cfg: dict[str, Any],
+    insertions_df: pd.DataFrame,
+    out_path: Path,
+) -> Path:
+    """Extract features and CCGs from a WT insertions table and write Parquet."""
+    assert bool((insertions_df["genotype"] == "WT").all()), "Expected WT-only insertions."
     cache_dir = Path(cfg["paths"]["ibl_cache_dir"])
-    derived_dir = Path(cfg["paths"]["derived_dir"])
-    derived_dir.mkdir(parents=True, exist_ok=True)
-
     sessions, datasets = ensure_ibl_cache(cache_dir)
-    wt_vis = select_wt_visual_insertions(
-        cfg, max_insertions=cfg["poc"].get("ibl_wt_insertions")
-    )
 
     dfs: list[pd.DataFrame] = []
     tot_lbl_1 = 0
     tot_lbl_066 = 0
-    for _, ins in wt_vis.iterrows():
+    for _, ins in insertions_df.iterrows():
         eid = ins["eid"]
         prefix = ins["probe_prefix"]
         s_row = sessions.loc[eid]
@@ -538,15 +574,34 @@ def run_ibl_extraction(cfg: dict[str, Any]) -> Path:
         print(f"Extracting IBL WT {ins['subject']} {eid[:8]} ({prefix})...")
         df_i = extract_insertion_cortical_units(cache_dir, s_row, p_dsets, ins, cfg)
         n_vis = int(df_i["is_visual_cortex"].sum()) if not df_i.empty else 0
+        n_fro = int(df_i["is_frontal_cortex"].sum()) if not df_i.empty else 0
         if not df_i.empty:
             tot_lbl_1 += int(df_i["probe_ctx_lbl_1_count"].iloc[0])
             tot_lbl_066 += int(df_i["probe_ctx_lbl_066_count"].iloc[0])
-        print(f"  -> {len(df_i)} good cortical units ({n_vis} VIS)")
+        print(f"  -> {len(df_i)} good cortical units ({n_vis} VIS, {n_fro} FRO)")
         dfs.append(df_i)
 
     full_df = pd.concat(dfs, ignore_index=True)
-    fname = cfg["paths"].get("ibl_features_file", "ibl_wt_poc_features.parquet")
-    out_path = derived_dir / fname
     full_df.to_parquet(out_path, index=False)
     print(f"Saved {len(full_df)} IBL WT units to {out_path} (ctx lbl==1.0: {tot_lbl_1}, lbl>=0.66: {tot_lbl_066})")
     return out_path
+
+
+def run_ibl_extraction(cfg: dict[str, Any]) -> Path:
+    """Extract features and CCGs from the selected PoC/visual IBL WT insertions."""
+    derived_dir = Path(cfg["paths"]["derived_dir"])
+    derived_dir.mkdir(parents=True, exist_ok=True)
+    wt_vis = select_wt_visual_insertions(
+        cfg, max_insertions=cfg["poc"].get("ibl_wt_insertions")
+    )
+    fname = cfg["paths"].get("ibl_features_file", "ibl_wt_poc_features.parquet")
+    return _extract_insertions_table(cfg, wt_vis, derived_dir / fname)
+
+
+def run_ibl_wt_isocortex_extraction(cfg: dict[str, Any]) -> Path:
+    """Extract features and CCGs from all WT isocortical insertions (visual + frontal)."""
+    derived_dir = Path(cfg["paths"]["derived_dir"])
+    derived_dir.mkdir(parents=True, exist_ok=True)
+    wt_ctx = select_wt_isocortex_insertions(cfg)
+    fname = cfg["paths"].get("ibl_wt_all_ctx_features_file", "ibl_wt86_ctx_features.parquet")
+    return _extract_insertions_table(cfg, wt_ctx, derived_dir / fname)

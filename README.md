@@ -13,8 +13,8 @@ Cross-lab Neuropixels cell-type classifiers trained on Allen Brain Observatory o
 | Role | Dataset & Access | Scale | Notes |
 | --- | --- | --- | --- |
 | Primary Training (NP 1.0) | Allen Visual Coding – Neuropixels (public S3 NWBs) | 28 Cre;Ai32 sessions (8 Pvalb, 12 Sst, 8 Vip) | Direct `h5py` NWB reading; no `allensdk` pin conflicts |
-| Supplemental Training (NP 1.0) | Allen Visual Behavior – Neuropixels (v0.5.0+) | Sst (434 units) & Vip (27 units) | Planned Phase-2 expansion |
-| Target ASD Dataset (NP 1.0) | IBL 2025 Autism Release (`angelaki_mouseASD` via `ONE-api`) | 364 insertions, 62 mice (WT, Fmr1, Cntnap2, Shank3B) | Strips top 15 headstage-dropout channels |
+| Supplemental Training (NP 1.0) | Allen Visual Behavior – Neuropixels (v0.5.0+) | 23 mice (12 Sst, 11 Vip) | Paired active-task & passive-replay blocks |
+| Target ASD Dataset (NP 1.0) | IBL 2025 Autism Release (`angelaki_mouseASD` via `ONE-api`) | 364 insertions, 62 mice (WT, Fmr1, Cntnap2, Shank3B); 86 WT isocortex probes cached | Strips top 15 headstage-dropout channels |
 
 ## Compute & Storage Layout
 
@@ -32,6 +32,13 @@ cd /home/matta/projects/asd-celltype-classifier
 .venv/bin/asd-celltype --config configs/step2_2.yaml extract-vb
 .venv/bin/asd-celltype --config configs/step2_2.yaml extract-ibl
 .venv/bin/asd-celltype --config configs/step2_2.yaml train-eval
+
+# Step 2.3: Multi-view NEMO + 3-way CORAL pretraining & evaluation
+.venv/bin/asd-celltype --config configs/step2_3.yaml download-ibl-wt-ctx
+.venv/bin/asd-celltype --config configs/step2_3.yaml extract-ibl-wt-ctx
+.venv/bin/asd-celltype --config configs/step2_3.yaml extract-nemo-tensors
+.venv/bin/asd-celltype --config configs/step2_3.yaml pretrain-nemo
+.venv/bin/asd-celltype --config configs/step2_3.yaml eval-nemo
 ```
 
 ## Step 2.2 Results: VC28 + Visual Behavior `v0.5.0` & Tiered IBL WT Validation (`reports/step2_2/`)
@@ -68,8 +75,37 @@ cd /home/matta/projects/asd-celltype-classifier
 
 - See [reports/step2_2/metrics.json](reports/step2_2/metrics.json), [confusion_matrices.png](reports/step2_2/confusion_matrices.png), [laminar_profiles.png](reports/step2_2/laminar_profiles.png), and [ibl_ccg_validation.png](reports/step2_2/ibl_ccg_validation.png). (Earlier baselines preserved in `reports/poc/` and `reports/step2_1/`.)
 
-## Next Steps (Step 2.3 → 2.4)
+## Step 2.3 Results: Multi-View NEMO + 3-Way CORAL Pretraining (`reports/step2_3/`)
 
-1. **Step 2.3 — Multimodal Self-Supervised Pretraining (NEMO)**: Jointly pretrain waveform + 3D ACG encoders on unlabeled cortical units across Allen VC+VB (`14,863` units) and IBL WT while preserving a waveform-only control head to eliminate residual `EXC` spillover into `VIP`/`PV`.
-2. **Step 2.4 — Frontal WT Validation & ASD Cohort Decoding**: Validate visual → frontal transfer (`ACA`, `PL`, `ILA`, `MOs`) via frontal IBL WT CCGs before decoding *Fmr1*, *Cntnap2*, and *Shank3B* prior-encoding defects.
+- **WT-Only Unlabeled Tensor Pool (`21,184` cortical units; zero ASD genotypes)**:
+  - `10,331` Allen VC + `9,021` Allen VB (`v0.5.0`) + `1,832` IBL WT across **86 WT isocortical insertions** (visual + frontal).
+  - Canonical `(2, 11, 61)` 2D waveform patches (`[-100, +100] µm` peak-centered NP 1.0 neighborhood, 300 Hz causal Butterworth aligned) + `(10, 40)` 3D ACG tensors.
+- **Multi-View Contrastive + 3-Way CORAL Pretraining (`35` epochs, CPU PyTorch)**:
+  - Within-modality SimCLR (`wf_top1 = 1.00`, `acg_top1 = 0.99` using paired active/passive VB blocks) + cross-modal CLIP (`512`-way retrieval `top1 = 0.191`, `top5 = 0.449`) + VICReg variance floor (`std = 0.87 / 0.86`).
+  - Within-neuron Allen VB active-vs-passive ACG embedding cosine similarity = **`0.887`**.
+
+### 51-Mouse LOMO Cross-Validation (`4,489` Curated Units, `cv_isi` Dropped, Logit-Adjusted + Nested OOF Calibration)
+
+| Model | 4c Macro-F1 | PV vs EXC F1 | SST F1 (PR-AUC) | VIP F1 (ROC-AUC) | OvR ROC-AUC (EXC / PV / SST / VIP) |
+| --- | --- | --- | --- | --- | --- |
+| `baseline_step2_2_tuned` (Cal) | 0.677 | 0.754 | 0.649 (0.672) | 0.408 (0.893) | 0.944 / 0.957 / 0.933 / 0.893 |
+| `nemo_wf_only` (Raw, Zero ACG/Depth) | 0.682 | 0.671 | 0.722 (0.765) | 0.460 (0.881) | 0.946 / 0.944 / 0.941 / 0.881 |
+| `nemo_multimodal_no_depth` (Cal) | 0.732 | 0.802 | 0.754 (0.785) | 0.454 (0.858) | 0.956 / 0.966 / 0.952 / 0.858 |
+| `nemo_multimodal_plus_depth` (Cal) | 0.732 | 0.817 | 0.770 (0.793) | 0.431 (0.869) | 0.958 / 0.966 / 0.958 / 0.869 |
+| `stacked_wf_only` (Cal, Zero ACG/Depth) | 0.678 | 0.689 | 0.726 (0.770) | 0.430 (0.871) | 0.944 / 0.947 / 0.941 / 0.871 |
+| `stacked_multimodal_no_depth` (Cal) | **0.759** | **0.822** | 0.748 (0.795) | 0.550 (0.889) | 0.957 / 0.971 / 0.954 / 0.889 |
+| `stacked_multimodal_plus_depth` (Raw / Cal) | **0.763** / 0.754 | 0.774 / 0.816 | 0.762 / 0.759 (**0.805**) | **0.579** / 0.545 (**0.905**) | **0.962** / 0.970 / **0.959** / **0.905** |
+| `stacked_multimodal_act_plus_depth` (Cal) | **0.759** | 0.808 | **0.781** (0.792) | 0.527 (0.888) | 0.958 / **0.974** / 0.955 / 0.888 |
+
+### IBL WT Cross-Lab CCG Validation (`44` Visual Insertions: `strict_plus_rp_amp35`, `n = 518`)
+
+- `stacked_wf_only` (Cal, firing-rate & depth free): `[[72, 23], [4, 11]]`, OR = **`8.61`**, Fisher's **`p = 3.47e-4`** (`strict_lbl1`: OR = `12.22`, `p = 0.0211`).
+- `stacked_multimodal_no_depth` (Raw): `[[72, 23], [4, 11]]`, OR = **`8.61`**, Fisher's **`p = 3.47e-4`** (`8/9 PV` confirmed `INH_CCG`; calibrated OR = **`8.76`**, `p = 1.16e-3`).
+- `stacked_multimodal_plus_depth` (Raw / Cal): OR = `7.50` (`p = 1.03e-3`) / `6.48` (`p = 2.92e-3`).
+- **Circularity Control Agreement (`stacked_wf_only` vs `stacked_multimodal`)**: **`90.0%`** (`0.8996`) on `strict_plus_rp_amp35` (`n = 518`) and **`92.0%`** (`0.9201`) on `strict_lbl1` (`n = 288`).
+- See [reports/step2_3/metrics.json](reports/step2_3/metrics.json), [nemo_pretraining_curves.png](reports/step2_3/nemo_pretraining_curves.png), [embedding_alignment.png](reports/step2_3/embedding_alignment.png), [confusion_matrices.png](reports/step2_3/confusion_matrices.png), [ibl_ccg_validation.png](reports/step2_3/ibl_ccg_validation.png), and [laminar_profiles.png](reports/step2_3/laminar_profiles.png).
+
+## Next Steps (Step 2.4)
+
+1. **Step 2.4 — Frontal WT Validation & ASD Cohort Decoding**: Validate visual → frontal cortex (`ACA`, `PL`, `ILA`, `MOs`) transfer across the 29 cached WT frontal probes via independent frontal CCGs before unblinding *Fmr1*, *Cntnap2*, and *Shank3B* genotypes for subtype-resolved prior-encoding and E/I balance analysis.
 

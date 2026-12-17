@@ -140,13 +140,14 @@ class EnsembleClassifier:
             verbose=-1,
         )
         self.et = ExtraTreesClassifier(
-            n_estimators=300,
-            max_depth=8,
-            min_samples_leaf=3,
+            n_estimators=int(cfg_model.get("et_n_estimators", 300)),
+            max_depth=int(cfg_model.get("et_max_depth", 8)),
+            min_samples_leaf=int(cfg_model.get("et_min_samples_leaf", 3)),
             class_weight="balanced",
             random_state=seed,
             n_jobs=2,
         )
+        self.class_weight_alpha = float(cfg_model.get("class_weight_alpha", 1.0))
 
     def _transform(self, X: pd.DataFrame, fit: bool = False) -> pd.DataFrame:
         arr = (
@@ -157,6 +158,15 @@ class EnsembleClassifier:
         return pd.DataFrame(arr, columns=self.transformed_names, index=X.index)
 
     def fit(self, X: pd.DataFrame, y: np.ndarray) -> "EnsembleClassifier":
+        if abs(self.class_weight_alpha - 1.0) > 1e-6:
+            counts = np.bincount(y, minlength=self.n_classes).astype(np.float64)
+            counts = np.maximum(counts, 1.0)
+            cw = {
+                i: float((counts.sum() / (self.n_classes * counts[i])) ** self.class_weight_alpha)
+                for i in range(self.n_classes)
+            }
+            self.lgbm.set_params(class_weight=cw)
+            self.et.set_params(class_weight=cw)
         Xt = self._transform(X, fit=True)
         self.lgbm.fit(Xt, y)
         self.et.fit(Xt, y)
