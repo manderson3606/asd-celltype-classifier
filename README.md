@@ -215,18 +215,25 @@ Install with NEMO/PyTorch inference support:
 pip install -e ".[inference]"
 ```
 
-### 1. Export the Frozen Artifact Bundle
+### 1. Download (or Export) the Frozen Artifact Bundle
 
-Packages the WT-only NEMO weights (`nemo_pretrained.pt`), `INLP k=4` domain projection (`inlp_projection.npz`), and locked `stacked_mm_raw` / `stacked_wf_raw` heads (`stacked_heads.joblib`) together with a SHA-256 `manifest.json` and portable `.tar.gz` archive:
+Download the pre-packaged WT-trained bundle (`7.1 MB`) from the [`v0.1.0` GitHub Release](https://github.com/manderson3606/asd-celltype-classifier/releases/tag/v0.1.0) and verify its SHA-256 checksum in one command:
 
 ```bash
-asd-celltype --config configs/step2_4b.yaml export-artifact \
-  --output-dir exports/allen_to_ibl_nemo_inlp_v1
+mkdir -p exports && \
+curl -fL https://github.com/manderson3606/asd-celltype-classifier/releases/download/v0.1.0/allen_to_ibl_nemo_inlp_v1.tar.gz \
+  -o exports/allen_to_ibl_nemo_inlp_v1.tar.gz && \
+echo "4ba4fe4e43a9d5a927551353870f56051425926f6a115dbe4b40914f32a44edb  exports/allen_to_ibl_nemo_inlp_v1.tar.gz" | shasum -a 256 -c -
 ```
+
+- **Release asset URL:** `https://github.com/manderson3606/asd-celltype-classifier/releases/download/v0.1.0/allen_to_ibl_nemo_inlp_v1.tar.gz`
+- **SHA-256:** `4ba4fe4e43a9d5a927551353870f56051425926f6a115dbe4b40914f32a44edb`
+
+*(Or re-export directly from local training checkpoints via `asd-celltype --config configs/step2_4b.yaml export-artifact --output-dir exports/allen_to_ibl_nemo_inlp_v1`.)*
 
 ### 2. Classify a New Mouse Neuropixels Recording
 
-Use the standalone `predict-neuropixels` CLI with either a portable `.npz` file or an IBL ALF / Kilosort probe directory:
+Use the standalone `predict-neuropixels` CLI with either a portable `.npz` file or an IBL ALF / Kilosort probe directory. Choose `--highpass-align none` for IBL/`pykilosort` inputs (already 300 Hz causal Butterworth filtered), and `--highpass-align butter_300hz_causal` for Allen-style `>150 Hz` or zero-phase recordings:
 
 ```bash
 # Option A: Portable .npz (waveforms in uV, channel_xy_um, spike_times_s, spike_clusters)
