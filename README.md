@@ -39,6 +39,9 @@ cd /home/matta/projects/asd-celltype-classifier
 .venv/bin/asd-celltype --config configs/step2_3.yaml extract-nemo-tensors
 .venv/bin/asd-celltype --config configs/step2_3.yaml pretrain-nemo
 .venv/bin/asd-celltype --config configs/step2_3.yaml eval-nemo
+
+# Stage 2.4a: INLP domain-debiasing ablation & blinded WT frontal gate (WT-only)
+.venv/bin/asd-celltype --config configs/step2_4a.yaml stage2-4a
 ```
 
 ## Step 2.2 Results: VC28 + Visual Behavior `v0.5.0` & Tiered IBL WT Validation (`reports/step2_2/`)
@@ -105,7 +108,22 @@ cd /home/matta/projects/asd-celltype-classifier
 - **Circularity Control Agreement (`stacked_wf_only` vs `stacked_multimodal`)**: **`90.0%`** (`0.8996`) on `strict_plus_rp_amp35` (`n = 518`) and **`92.0%`** (`0.9201`) on `strict_lbl1` (`n = 288`).
 - See [reports/step2_3/metrics.json](reports/step2_3/metrics.json), [nemo_pretraining_curves.png](reports/step2_3/nemo_pretraining_curves.png), [embedding_alignment.png](reports/step2_3/embedding_alignment.png), [confusion_matrices.png](reports/step2_3/confusion_matrices.png), [ibl_ccg_validation.png](reports/step2_3/ibl_ccg_validation.png), and [laminar_profiles.png](reports/step2_3/laminar_profiles.png).
 
-## Next Steps (Step 2.4)
+## Stage 2.4a Results: INLP Nullspace Debiasing & Blinded WT Frontal Validation (`reports/step2_4a/`)
 
-1. **Step 2.4 — Frontal WT Validation & ASD Cohort Decoding**: Validate visual → frontal cortex (`ACA`, `PL`, `ILA`, `MOs`) transfer across the 29 cached WT frontal probes via independent frontal CCGs before unblinding *Fmr1*, *Cntnap2*, and *Shank3B* genotypes for subtype-resolved prior-encoding and E/I balance analysis.
+- **INLP Domain Subspace Sweep (`n_iters = 0..4` on frozen WT embeddings; zero retraining)**:
+  - **Promoted `n_iters = 4`** (`8` linear domain directions removed independently from `emb_wf` and `emb_acg`):
+    - Linear domain probe AUC edged down (`0.999 -> 0.978` Allen vs IBL, `0.972 -> 0.951` VC vs VB), while IBL WT visual transfer improved cleanly: `nemo_multimodal_no_depth` `PV` fraction recovered (`4.4% -> 6.6%`), `stacked_multimodal_no_depth` (`Cal`) rose from `OR = 8.76 (p = 1.16e-3, PV = 3.5%)` to **`OR = 9.82 (p = 1.11e-4, PV = 5.4%)`**, and `stacked_wf_only_raw` jumped from `OR = 7.50` to **`OR = 11.64 (p = 1.18e-4)`**.
+- **Blinded WT Frontal Cortex Gate (`25` WT Frontal Probes / `12` WT Mice; No-Depth Models Only — **ALL GATES PASSED**)**:
+  - **`wt_frontal_all` (`n = 991` expanded / `n = 684` strict)**:
+    - `stacked_multimodal_no_depth_raw`: `[[170, 33], [7, 21]]`, **OR = `15.45`**, Fisher's **`p = 5.87e-10`** (`12/14` `PV` = `85.7%`, `8/13` `SST` = `61.5%`, `1/1` `VIP` confirmed `INH_CCG`); **`strict_lbl1`: OR = `16.79`, `p = 6.47e-4`**.
+    - `stacked_wf_only` (`raw` / `cal`): **OR = `10.98` (`p = 2.12e-8`)** / **OR = `9.82` (`p = 5.35e-8`)** (`strict_lbl1`: `OR = 13.29`, `p = 1.22e-3`).
+    - Proportions (`MM_raw`): `EXC = 86.8%`, `PV = 4.8%`, `SST = 7.4%`, `VIP = 1.0%` (`L2/3` is `1.7%` in frontal vs `9.7%` in visual cortex due to deep L5–L6 probe targeting).
+    - Circularity agreement (`stacked_wf_only_cal` vs `stacked_mm_no_depth_raw`): **`92.2%`** (`broad EXC-vs-INH`: **`96.6%`**); `strict_lbl1`: **`92.7%`**.
+  - **`wt_prefrontal_mos` (`ACA`, `PL`, `ILA`, `MOs`, `ORB`, `FRP`, `n = 827`)**:
+    - `stacked_multimodal_no_depth_raw`: **OR = `14.80`**, Fisher's **`p = 2.94e-9`** (`MOs` `n = 432`: OR = `58.67, p = 1.75e-7`; `ACA` `n = 395`: OR = `7.35, p = 1.66e-3`); circularity agreement **`92.1%`**.
+- See [reports/step2_4a/metrics.json](reports/step2_4a/metrics.json), [inlp_ablation.png](reports/step2_4a/inlp_ablation.png), [frontal_wt_ccg_validation.png](reports/step2_4a/frontal_wt_ccg_validation.png), and [frontal_vs_visual_proportions.png](reports/step2_4a/frontal_vs_visual_proportions.png).
+
+## Next Steps (Stage 2.4b)
+
+1. **Stage 2.4b — ASD Cohort Unblinding (*Fmr1*, *Cntnap2*, *Shank3B* vs *WT*)**: Download & extract cortical insertions across all 62 mice, run per-genotype CCG & circularity integrity checks, and test subtype-specific baseline/evoked firing, E:I balance, and visual → frontal subjective-prior (`trials.probabilityLeft`) shifts using mouse-level mixed-effects models.
 

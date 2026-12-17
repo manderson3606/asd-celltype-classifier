@@ -33,6 +33,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("extract-nemo-tensors", help="Extract canonical 2D waveform & 3D ACG tensors for NEMO")
     sub.add_parser("pretrain-nemo", help="Run NEMO contrastive + 3-way CORAL pretraining on WT units")
     sub.add_parser("eval-nemo", help="Evaluate NEMO/stacked heads on 51-mouse LOMO CV & IBL WT CCG")
+    sub.add_parser("stage2-4a", help="Run INLP nullspace test & blinded WT frontal cortex gate (WT-only)")
     return parser
 
 
@@ -131,6 +132,14 @@ def main(argv: list[str] | None = None) -> int:
 
         artifacts = run_step2_3_heads(cfg)
         run_step2_3_validation(cfg, artifacts)
+        return 0
+
+    if args.command == "stage2-4a":
+        from asd_celltype.models.inlp import run_inlp_ablation
+        from asd_celltype.validation.frontal_wt_gate import run_wt_frontal_gate
+
+        inlp_res = run_inlp_ablation(cfg)
+        run_wt_frontal_gate(cfg, inlp_res)
         return 0
 
     parser.error(f"Unknown command: {args.command}")

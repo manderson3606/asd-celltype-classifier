@@ -1,0 +1,63 @@
+# Stage 2.4a Configuration: INLP Domain-Debiasing Test + Blinded WT Frontal Cortex Gate (WT-Only)
+
+paths:
+  allen_vc_meta_dir: /mnt/dilithion/datasets/asd-celltype-classifier/allen_vc/metadata
+  allen_vc_sessions_dir: /mnt/dilithion/datasets/asd-celltype-classifier/allen_vc/sessions
+  allen_vb_dir: /mnt/dilithion/datasets/asd-celltype-classifier/allen_vb
+  ibl_cache_dir: /mnt/dilithion/datasets/asd-celltype-classifier/ibl_cache
+  derived_dir: /mnt/dilithion/datasets/asd-celltype-classifier/derived
+  allen_features_file: allen_vc28_shortlat_features.parquet
+  allen_vb_features_file: allen_vb_features.parquet
+  ibl_features_file: ibl_wt44_tiered_features.parquet
+  ibl_wt_all_ctx_features_file: ibl_wt86_ctx_features.parquet
+  nemo_tensor_dir: /mnt/dilithion/datasets/asd-celltype-classifier/derived/nemo_tensors
+  nemo_ckpt_dir: /mnt/dilithion/datasets/asd-celltype-classifier/derived/nemo_checkpoints
+  reports_dir: reports/step2_4a
+
+allen_qc:
+  quality: good
+  max_isi_violations: 0.5
+  max_amplitude_cutoff: 0.25
+  min_presence_ratio: 0.8
+  min_firing_rate_hz: 0.1
+
+optotagging:
+  min_evoked_ratio: 3.0
+  min_evoked_rate_hz: 20.0
+  min_evoked_rate_by_class:
+    PV: 20.0
+    SST: 20.0
+    VIP: 10.0
+  min_reliability: 0.15
+  max_first_spike_latency_ms: 5.0
+
+inlp:
+  iters_to_test: [0, 1, 2, 3, 4]
+  reg_c: 1.0
+  seed: 42
+  min_pv_vs_exc_f1: 0.80
+  min_ibl_vis_or: 8.60
+
+model:
+  random_state: 42
+  acg_pca_components: 6
+  nemo_pca_components: 16
+  class_weight_alpha: 0.5
+  logit_adjust_tau: 0.5
+  drop_features:
+    - cv_isi
+  n_estimators: 200
+  learning_rate: 0.04
+  max_depth: 3
+  num_leaves: 8
+  min_child_samples: 5
+  subsample: 0.8
+  colsample_bytree: 0.7
+  reg_alpha: 1.0
+  reg_lambda: 3.0
+
+frontal_gate:
+  min_ccg_or: 4.0
+  max_ccg_p: 0.01
+  min_agreement: 0.88
+  exc_frac_range: [0.70, 0.92]
