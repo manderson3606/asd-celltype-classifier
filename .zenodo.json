@@ -1,0 +1,30 @@
+{
+  "title": "asd-celltype-classifier: Cross-Lab Allen-to-IBL Neuropixels Cortical Cell-Type Classifier",
+  "description": "Cross-lab Neuropixels 1.0 cortical cell-type classifier trained on WT Allen Brain Observatory Visual Coding and Visual Behavior v0.5.0 optotagged interneurons (Pvalb, Sst, Vip) and CCG-verified excitatory units, pretraining-aligned across Allen and IBL WT cortex with 96-d multi-view NEMO + 3-way CORAL + INLP k=4 domain debiasing, and paired with frozen stacked_mm_raw (multimodal, no-depth) and stacked_wf_raw (waveform-only circularity control) ensemble heads. Validated by independent monosynaptic CCGs across IBL WT visual cortex (OR=9.8-11.6), WT frontal cortex (OR=15.45), and Fmr1/Cntnap2/Shank3B mice (OR=10.5-20.5). Pre-packaged frozen weights (allen_to_ibl_nemo_inlp_v1.tar.gz, SHA-256: 4ba4fe4e43a9d5a927551353870f56051425926f6a115dbe4b40914f32a44edb) are attached to the corresponding GitHub Release; keep --highpass-align none for IBL/pykilosort inputs (300 Hz causal Butterworth) or pass --highpass-align butter_300hz_causal for Allen-style >150 Hz or zero-phase recordings.",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Anderson, Matthew",
+      "affiliation": "Stanford University",
+      "orcid": "0009-0002-6243-9396"
+    }
+  ],
+  "keywords": [
+    "Neuropixels",
+    "cell-type classification",
+    "interneurons",
+    "autism spectrum disorder",
+    "Allen Brain Observatory",
+    "International Brain Laboratory",
+    "optotagging",
+    "NEMO"
+  ],
+  "related_identifiers": [
+    {
+      "identifier": "https://github.com/manderson3606/asd-celltype-classifier/releases/download/v0.1.1/allen_to_ibl_nemo_inlp_v1.tar.gz",
+      "relation": "isSupplementedBy",
+      "resource_type": "dataset"
+    }
+  ]
+}

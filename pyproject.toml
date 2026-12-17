@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "asd-celltype"
-version = "0.1.0"
+version = "0.1.1"
 description = "Cross-lab Neuropixels cell-type classifiers trained on Allen optotagged units to decode IBL 2025 ASD mouse recordings"
 readme = "README.md"
 license = { text = "MIT" }

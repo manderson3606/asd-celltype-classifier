@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software or frozen weights in your research, please cite it as below."
+type: software
+title: "asd-celltype-classifier: Cross-Lab Allen-to-IBL Neuropixels Cortical Cell-Type Classifier"
+version: 0.1.1
+date-released: "2026-12-17"
+license: MIT
+repository-code: "https://github.com/manderson3606/asd-celltype-classifier"
+url: "https://github.com/manderson3606/asd-celltype-classifier/releases/tag/v0.1.1"
+authors:
+  - family-names: Anderson
+    given-names: Matthew
+    affiliation: Stanford University
+    orcid: "https://orcid.org/0009-0002-6243-9396"
+keywords:
+  - Neuropixels
+  - cell-type classification
+  - interneurons
+  - autism spectrum disorder
+  - Allen Brain Observatory
+  - International Brain Laboratory
+  - optotagging
+  - NEMO
