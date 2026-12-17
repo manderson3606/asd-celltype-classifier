@@ -1,0 +1,22 @@
+# Stage 2.8 Configuration: Mechanistic Audits (Fmr1 State Sync, Frontal Hz & RT, Visual PV Lag)
+
+paths:
+  derived_dir: /mnt/dilithion/datasets/asd-celltype-classifier/derived
+  ibl_cache_dir: /mnt/dilithion/datasets/asd-celltype-classifier/ibl_cache
+  asd_units_file: ibl_asd_all_ctx_units.parquet
+  stage2_7_units_file: ibl_asd_stage2_7_unit_kernels.parquet
+  stage2_8_beh_file: ibl_asd_stage2_8_session_rt.parquet
+  stage2_8_units_file: ibl_asd_stage2_8_units.parquet
+  stage2_8_probes_file: ibl_asd_stage2_8_probes.parquet
+  stage2_8_arrays_file: ibl_asd_stage2_8_arrays.npz
+  reports_dir: reports/step2_8
+
+stats:
+  high_conf_prob: 0.70
+  fdr_alpha: 0.05
+  min_units_per_cell_group: 12
+  min_mice_per_group: 4
+  min_probes_per_group: 4
+  min_mice_probe_group: 3
+  n_permutations: 5000
+  perm_seed: 42
