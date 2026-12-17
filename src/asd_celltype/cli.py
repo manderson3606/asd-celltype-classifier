@@ -41,6 +41,20 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("run-stage2-6", help="Run Stage 2.6 behavioral subjective-prior modeling & 12-contrast panel")
     sub.add_parser("run-stage2-7", help="Run Stage 2.7 stimulus kernels, 2D heatmaps, & EXC*INH interactions")
     sub.add_parser("run-stage2-8", help="Run Stage 2.8 mechanistic verification (Fmr1 state sync, RT/Hz, Visual PV lag)")
+    p_exp = sub.add_parser(
+        "export-artifact",
+        help="Package frozen WT NEMO weights, INLP k=4 projection, and stacked_mm_raw/wf_raw heads",
+    )
+    p_exp.add_argument(
+        "--output-dir",
+        default="exports/allen_to_ibl_nemo_inlp_v1",
+        help="Output artifact directory (also writes <output-dir>.tar.gz unless --no-tarball)",
+    )
+    p_exp.add_argument(
+        "--no-tarball",
+        action="store_true",
+        help="Skip creating a portable .tar.gz archive alongside the exported directory",
+    )
     return parser
 
 
@@ -194,6 +208,25 @@ def main(argv: list[str] | None = None) -> int:
         from asd_celltype.validation.stage2_8_runner import run_stage2_8
 
         run_stage2_8(cfg)
+        return 0
+
+    if args.command == "export-artifact":
+        from asd_celltype.inference.artifact import export_frozen_artifact
+
+        ckpt_dir = Path(cfg["paths"]["nemo_ckpt_dir"])
+        locked_file = Path(
+            cfg["paths"].get("locked_models_file", ckpt_dir / "locked_stage2_4b_models.joblib")
+        )
+        outs = export_frozen_artifact(
+            output_dir=args.output_dir,
+            nemo_ckpt_path=ckpt_dir / "nemo_pretrained.pt",
+            inlp_path=ckpt_dir / "inlp_projection.npz",
+            locked_models_path=locked_file,
+            create_tarball=not args.no_tarball,
+        )
+        print("Exported frozen Allen->IBL inference artifact:")
+        for k, v in outs.items():
+            print(f"  {k}: {v}")
         return 0
 
     parser.error(f"Unknown command: {args.command}")

@@ -23,6 +23,8 @@ build/
 *.lgb
 *.txt.part
 *.part
+*.tar.gz
+exports/
 
 # Logs & OS clutter
 *.log

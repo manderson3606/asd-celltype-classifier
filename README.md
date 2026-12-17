@@ -207,3 +207,55 @@ Stage 2.6 fitted per-mouse causal trial-history subjective-prior models (`action
    - **Nominal Secondary Exploratory Leads (`perm_p < 0.05`, unadjusted)**: `Visual INH side_ctrl_act Shank3B` (`beta = +0.1021, perm_p = 0.0174`), `Visual INH zero_c_act Cntnap2` (`+0.1943, perm_p = 0.0117`), `MOs EXC zero_c_act Cntnap2` (`+0.1214, perm_p = 0.0140`), `ACA ALL / INH zero_c_act Fmr1` (`-0.1084 / -0.1599, perm_p = 0.0340 / 0.0495`), and `Frontal_All EXC subj_axis_prestim_stim_delta_r Cntnap2` (`-0.0149, perm_p = 0.0054`); paired `ACA prestim_stim` `INH - EXC_matched = +0.0994` in `Cntnap2` (`signflip_p = 0.0320`), `ACA prestim_act` `vs_wt = -0.1157` in `Shank3B` (`perm_p = 0.0397`); exploratory `VIP`: `Frontal_All Cntnap2` (`beta = +0.0515, perm_p = 0.0433`).
 - See [reports/step2_6/stage2_6_results.json](reports/step2_6/stage2_6_results.json), [summary_tables.md](reports/step2_6/summary_tables.md), [stage2_6_behavior_subjective_prior.png](reports/step2_6/stage2_6_behavior_subjective_prior.png), [stage2_6_confirmatory_12_panel.png](reports/step2_6/stage2_6_confirmatory_12_panel.png), and [stage2_6_controls_and_unit_axes.png](reports/step2_6/stage2_6_controls_and_unit_axes.png).
 
+## Frozen Inference Artifact & `predict-neuropixels` CLI (External Lab Usage)
+
+Install with NEMO/PyTorch inference support:
+
+```bash
+pip install -e ".[inference]"
+```
+
+### 1. Export the Frozen Artifact Bundle
+
+Packages the WT-only NEMO weights (`nemo_pretrained.pt`), `INLP k=4` domain projection (`inlp_projection.npz`), and locked `stacked_mm_raw` / `stacked_wf_raw` heads (`stacked_heads.joblib`) together with a SHA-256 `manifest.json` and portable `.tar.gz` archive:
+
+```bash
+asd-celltype --config configs/step2_4b.yaml export-artifact \
+  --output-dir exports/allen_to_ibl_nemo_inlp_v1
+```
+
+### 2. Classify a New Mouse Neuropixels Recording
+
+Use the standalone `predict-neuropixels` CLI with either a portable `.npz` file or an IBL ALF / Kilosort probe directory:
+
+```bash
+# Option A: Portable .npz (waveforms in uV, channel_xy_um, spike_times_s, spike_clusters)
+# Add `--highpass-align butter_300hz_causal` if waveforms were NOT filtered with IBL's 300 Hz causal Butterworth filter
+predict-neuropixels \
+  --artifact exports/allen_to_ibl_nemo_inlp_v1.tar.gz \
+  --npz /path/to/recording_units.npz \
+  --highpass-align butter_300hz_causal \
+  --output predictions.csv \
+  --summary-json predictions_summary.json
+
+# Option B: IBL ALF / Kilosort probe directory (use --drop-top-channels 15 for IBL headstage-dropout probes)
+predict-neuropixels \
+  --artifact exports/allen_to_ibl_nemo_inlp_v1 \
+  --probe-dir /path/to/alf_probe00 \
+  --drop-top-channels 15 \
+  --good-only \
+  --output predictions.csv
+```
+
+### 3. Minimal Python Example
+
+Run [examples/predict_minimal_example.py](examples/predict_minimal_example.py) to generate a synthetic Neuropixels 1.0 `.npz` recording and score it with `FrozenCellTypeClassifier`:
+
+```bash
+python examples/predict_minimal_example.py \
+  --artifact exports/allen_to_ibl_nemo_inlp_v1.tar.gz
+```
+
+Outputs include `pred_mm_raw` (`EXC`, `PV`, `SST`, `VIP`), class probabilities (`prob_mm_raw_*`), the firing-rate-free circularity control (`pred_wf_raw`, `prob_wf_raw_*`), `broad_ei_agree`, `subtype_agree`, and `high_conf_mm` (`>= 0.70`), while automatically flagging positive-going axonal spikes (`status == "excluded_positive_spike"`).
+
+
