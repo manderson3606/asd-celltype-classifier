@@ -1,5 +1,7 @@
 # ASD Cell-Type Classifier
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25345325.svg)](https://doi.org/10.5281/zenodo.25345325)
+
 Cross-lab Neuropixels cell-type classifiers trained on Allen Brain Observatory optotagged interneurons (`Pvalb`, `Sst`, `Vip`) and CCG-verified excitatory units, harmonized to decode cell-type-specific firing and prior-encoding anomalies in the **IBL 2025 Autism Release** (Noel et al., *Fmr1*, *Cntnap2*, *Shank3B*, and WT C57BL/6J).
 
 ## Scientific Motivation & Technical Bottlenecks
@@ -228,6 +230,8 @@ echo "4ba4fe4e43a9d5a927551353870f56051425926f6a115dbe4b40914f32a44edb  exports/
 
 - **Release asset URL:** `https://github.com/manderson3606/asd-celltype-classifier/releases/download/v0.1.1/allen_to_ibl_nemo_inlp_v1.tar.gz`
 - **SHA-256:** `4ba4fe4e43a9d5a927551353870f56051425926f6a115dbe4b40914f32a44edb`
+- **Zenodo Version DOI (`v0.1.1`):** [`10.5281/zenodo.25345325`](https://doi.org/10.5281/zenodo.25345325) ([record](https://zenodo.org/records/25345325))
+- **Zenodo Concept DOI (all versions):** [`10.5281/zenodo.25345324`](https://doi.org/10.5281/zenodo.25345324)
 
 *(Or re-export directly from local training checkpoints via `asd-celltype --config configs/step2_4b.yaml export-artifact --output-dir exports/allen_to_ibl_nemo_inlp_v1`.)*
 

@@ -4,6 +4,14 @@ type: software
 title: "asd-celltype-classifier: Cross-Lab Allen-to-IBL Neuropixels Cortical Cell-Type Classifier"
 version: 0.1.1
 date-released: "2026-12-17"
+doi: 10.5281/zenodo.25345325
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25345325
+    description: "Zenodo archive for v0.1.1"
+  - type: doi
+    value: 10.5281/zenodo.25345324
+    description: "Zenodo Concept DOI (all versions)"
 license: MIT
 repository-code: "https://github.com/manderson3606/asd-celltype-classifier"
 url: "https://github.com/manderson3606/asd-celltype-classifier/releases/tag/v0.1.1"
