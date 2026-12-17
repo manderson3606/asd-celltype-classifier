@@ -47,6 +47,9 @@ cd /home/matta/projects/asd-celltype-classifier
 .venv/bin/asd-celltype --config configs/step2_4b.yaml download-asd-cohort
 .venv/bin/asd-celltype --config configs/step2_4b.yaml extract-asd-cohort
 .venv/bin/asd-celltype --config configs/step2_4b.yaml run-stage2-4b
+
+# Stage 2.5: Hardened MixedLM + 5,000 mouse permutations, rate-invariant CCG audit, & population prior decoding
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 .venv/bin/asd-celltype --config configs/step2_5.yaml run-stage2-5
 ```
 
 ## Step 2.2 Results: VC28 + Visual Behavior `v0.5.0` & Tiered IBL WT Validation (`reports/step2_2/`)
@@ -163,4 +166,25 @@ cd /home/matta/projects/asd-celltype-classifier
   - Nominal `Visual × Frontal` interactions (`p < 0.05`): `Cntnap2 PV` low-contrast (`beta = -0.766, p = 0.0154`), `Shank3B SST` low-contrast (`beta = -0.710, p = 0.0164`), `Cntnap2 INH` pre-stim `sig` (`beta = +0.0617, p = 0.0364`).
   - Exploratory `VIP`: `Shank3B Visual VIP` pre-stimulus prior `z` (`beta = -1.097, p = 0.0436, wf_p = 0.0359`).
 - See [reports/step2_4b/integrity_audit.json](reports/step2_4b/integrity_audit.json), [neurobiology_results.json](reports/step2_4b/neurobiology_results.json), [summary_tables.md](reports/step2_4b/summary_tables.md), [integrity_audit.png](reports/step2_4b/integrity_audit.png), [test_a_firing_ei_balance.png](reports/step2_4b/test_a_firing_ei_balance.png), and [test_b_prior_encoding_by_celltype.png](reports/step2_4b/test_b_prior_encoding_by_celltype.png).
+
+## Stage 2.5 Results: Hardened MixedLM+Permutations, Rate-Invariant CCG Audit, & Population Prior Decoding (`reports/step2_5/`)
+
+Stage 2.5 re-analyzed all cached Stage 2.4b spike trains, trial tables, `2,307` CCG edges, and `7,152` unit predictions with four statistical and methodological upgrades (zero new downloads):
+
+1. **Degenerate `MixedLM` Singular-Boundary Guard + 5,000-Shuffle Mouse Permutations**:
+   - Rescued all **`9` Stage 2.4b zeroed boundary victims** (e.g., `ACA SST highc Shank3B`: `-0.00 -> +0.7814, perm_p = 0.152`; `Visual EXC lowc Fmr1`: `-8.77e-16 -> +0.0200, perm_p = 0.474`), plus boundary rejections inside Test A (`7`), unit side-controlled Test B (`1`), and unit pop-axis projections (`19`).
+   - Mouse-level permutations (`perm_p` / `perm_q`) caught anti-conservative small-cluster `mixedlm_nested` Wald artifacts (such as `MOs log_ei_sst Fmr1`: MixedLM `q = 3.68e-64` vs `perm_p = 0.100`, `perm_q = 0.857`; `ACA ALL zero_contrast Fmr1`: `q = 4.48e-5` vs `perm_p = 0.427`, `perm_q = 0.987`). Across all **10 confirmatory families**, **`0` contrasts passed permutation BH-FDR (`perm_q < 0.05`)**, establishing exact statistical calibration at `n = 11–14` mice/strain.
+2. **Rate-Invariant Monosynaptic CCG Efficacy Audit (Zero Perm-FDR Hits)**:
+   - Confirmed strong firing-rate scaling of raw `EXC abs_z` (`Spearman vs sqrt(expected) = +0.673`, `vs log10(pre_fr) = +0.329`, `vs log10(post_fr) = +0.370`), whereas `INH frac_supp_win` reduced `log10(pre_fr)` correlation to `-0.079`.
+   - Under mouse permutations and rate-invariant efficacy, Stage 2.4b's two BH-FDR `abs_z` hits attenuated cleanly:
+     - **`Fmr1 Visual EXC->INH`** (`n = 3` mutant mice): `abs_z` `perm_p = 0.1455` (`LOMO max_perm_p = 0.311`); rate-invariant `trans_prob` (`beta = -0.0047, perm_p = 0.970`) and `log10_trans_prob` (`beta = -0.0235, perm_p = 0.982`) showed no synaptic gain shift.
+     - **`Cntnap2 INH->EXC`**: `abs_z` stayed nominally elevated under mouse permutations (`Visual`: `perm_p = 9.52e-3`, `LOMO max_perm_p = 0.0476`; `Frontal_All`: `perm_p = 1.59e-2`, `LOMO max_perm_p = 0.0571`), but attenuated with firing-rate covariates (`rate_cov_p = 0.323` / `0.261`) and on rate-invariant `frac_supp_peak` (`Visual`: `beta = +0.122, perm_p = 0.295`; `Frontal_All`: `beta = +0.029, perm_p = 0.683`).
+3. **Side-Controlled Population Prior Decoding (`5`-Fold Ridge vs `200` Truncated-Exp Pseudosessions, `[20, 100]` Rejection-Sampled)**:
+   - **WT Visual vs Frontal Baseline (`mm_raw`)**: Stripping the stimulus-side confound reduced baseline inflation while preserving higher WT Frontal decoding across `ALL` (`prestim`: `+0.0801 (15.0% sig)` vs `+0.0583 (4.8%)`; `stim_side_ctrl`: `+0.0655 (10.0%)` vs `+0.0249 (0.0%)`; `zero_contrast`: `+0.0539 (11.1%)` vs `+0.0240 (0.0%)`; `perm_p = 0.385–0.736`).
+   - **Nominal Genotype Trends (`perm_p < 0.05`, `perm_q >= 0.168`) & Unit-Matched `INH` vs `EXC`**:
+     - `Cntnap2` (`mm_raw`): nominal divergence on `stim_side_ctrl INH` between `Visual` (`beta = -0.0653, perm_p = 0.0427`) and `ACA` (`beta = +0.0806, perm_p = 0.0476`); within-session paired `INH - EXC_matched` in `ACA stim_side_ctrl` was `+0.0926` (`one_sample_signflip_p = 0.032`, `vs_wt_perm_p = 0.0649`, `7` sessions / `6` mice); `wf_raw Visual INH zero_contrast`: `beta = +0.2438, perm_p = 1.20e-3`.
+     - `Fmr1`: replicated lower `ACA EXC` firing (`beta = -0.1851, perm_p = 1.62e-2`, `wf_raw` & `strict_lbl1` matched), higher `Frontal_All` / `ACA EXC zero_contrast` univariate `z_absr` (`perm_p = 9.40e-3` / `2.46e-2`, `wf_raw` & `strict` matched), lower `Frontal PV` & `ACA SST` pre-stim pop-axis projection (`perm_p = 2.02e-2` / `1.80e-3`), and higher `ACA EXC_matched` pre-stim decoding (`wf_raw`: `beta = +0.0629, perm_p = 0.049`).
+     - `Shank3B`: nominal `Frontal_All PV` `lvr` elevation (`beta = +0.0774, perm_p = 4.60e-2`, `strict` matched) and `wf_raw` nominal `MOs INH zero_contrast` shift (`perm_p = 0.076`).
+   - **`Cntnap2 INH_CCG` Boundary Audit**: On strict `INH_CCG` waveforms (`n = 23` `Cntnap2`), hardened contrasts showed no significant kinetic drift (`wf_duration_ms beta = +0.1237, perm_p = 0.705`; `wf_repolarization_slope beta = -0.591, perm_p = 0.888`), supporting broad `INH` + subtype reporting (`Visual PV = 2.18%` vs `7.34%` WT, `Visual INH = 10.65%` vs `16.99%` WT).
+- See [reports/step2_5/stage2_5_results.json](reports/step2_5/stage2_5_results.json), [summary_tables.md](reports/step2_5/summary_tables.md), [stage2_5_synaptic_efficacy_audit.png](reports/step2_5/stage2_5_synaptic_efficacy_audit.png), [stage2_5_population_prior_decoding.png](reports/step2_5/stage2_5_population_prior_decoding.png), and [stage2_5_unit_axis_and_firing_hardened.png](reports/step2_5/stage2_5_unit_axis_and_firing_hardened.png).
 

@@ -37,6 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("download-asd-cohort", help="Download all cortical probes & trial tables across WT/Fmr1/Cntnap2/Shank3B")
     sub.add_parser("extract-asd-cohort", help="Extract ASD+WT cortical units, CCGs, edges, frozen predictions & priors")
     sub.add_parser("run-stage2-4b", help="Run Gate 2.4b-1 integrity audit and Gate 2.4b-2 neurobiology analyses")
+    sub.add_parser("run-stage2-5", help="Run Stage 2.5 hardened inference, rate-invariant CCG audit, & population prior decoding")
     return parser
 
 
@@ -166,6 +167,12 @@ def main(argv: list[str] | None = None) -> int:
             print("[GATE 2.4b-1 FAILED] Halting before Gate 2.4b-2; inspect reports/step2_4b/integrity_audit.json.")
             return 3
         run_neurobiology_analysis(cfg)
+        return 0
+
+    if args.command == "run-stage2-5":
+        from asd_celltype.validation.stage2_5_runner import run_stage2_5
+
+        run_stage2_5(cfg)
         return 0
 
     parser.error(f"Unknown command: {args.command}")

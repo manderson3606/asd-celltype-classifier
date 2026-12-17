@@ -203,7 +203,7 @@ def generate_ibl_pseudoblocks(
     unbiased_len: int = 90,
     rng: np.random.Generator | None = None,
 ) -> np.ndarray:
-    """Generate a synthetic IBL biasedChoiceWorld probabilityLeft schedule."""
+    """Generate a synthetic IBL biasedChoiceWorld probabilityLeft schedule (truncated Exp on [20, 100])."""
     if rng is None:
         rng = np.random.default_rng()
     out = np.empty(n_trials, dtype=np.float64)
@@ -212,7 +212,10 @@ def generate_ibl_pseudoblocks(
     idx = u_len
     curr = 0.2 if rng.random() < 0.5 else 0.8
     while idx < n_trials:
-        blen = int(np.clip(round(rng.exponential(60.0)), 20, 100))
+        while True:
+            blen = 20 + int(round(rng.exponential(60.0)))
+            if 20 <= blen <= 100:
+                break
         end = min(n_trials, idx + blen)
         out[idx:end] = curr
         curr = 0.8 if curr == 0.2 else 0.2

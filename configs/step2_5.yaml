@@ -1,0 +1,44 @@
+# Stage 2.5 Configuration: Hardened MixedLM+Permutations, Rate-Invariant CCG, & Population Prior Decoding
+
+paths:
+  derived_dir: /mnt/dilithion/datasets/asd-celltype-classifier/derived
+  ibl_cache_dir: /mnt/dilithion/datasets/asd-celltype-classifier/ibl_cache
+  asd_units_file: ibl_asd_all_ctx_units.parquet
+  asd_ccg_edges_file: ibl_asd_ccg_edges.parquet
+  stage2_5_edges_file: ibl_asd_ccg_edges_stage2_5.parquet
+  stage2_5_units_file: ibl_asd_stage2_5_units.parquet
+  stage2_5_pop_file: ibl_asd_stage2_5_pop_decoding.parquet
+  stage2_4b_neuro_report: reports/step2_4b/neurobiology_results.json
+  reports_dir: reports/step2_5
+
+ccg:
+  max_lag_ms: 25.0
+  bin_size_ms: 0.5
+  jitter_sigma_ms: 5.0
+  monosynaptic_window_ms: [1.0, 4.0]
+  exc_z_threshold: 4.5
+  exc_p_threshold: 0.0001
+  exc_min_ratio: 2.0
+  inh_z_threshold: -4.0
+  inh_p_threshold: 0.001
+  inh_min_baseline_count: 10.0
+
+prior_encoding:
+  prestim_window_s: [-0.4, 0.0]
+  stim_window_s: [0.0, 0.2]
+  n_pseudosessions: 200
+  min_trials_per_block_side: 30
+  min_zero_contrast_per_side: 10
+  n_matched_subsamples: 20
+  min_all_pop_units: 5
+  min_inh_pop_units: 2
+  min_axis_pop_units: 8
+  seed: 42
+
+stats:
+  high_conf_prob: 0.70
+  fdr_alpha: 0.05
+  min_units_per_cell_group: 15
+  min_mice_per_group: 4
+  n_permutations: 5000
+  perm_seed: 42
