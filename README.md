@@ -27,43 +27,49 @@ Cross-lab Neuropixels cell-type classifiers trained on Allen Brain Observatory o
 
 ```bash
 cd /home/matta/projects/asd-celltype-classifier
-.venv/bin/asd-celltype --config configs/step2_1.yaml inventory
-.venv/bin/asd-celltype --config configs/step2_1.yaml download-poc
-.venv/bin/asd-celltype --config configs/step2_1.yaml extract-allen
-.venv/bin/asd-celltype --config configs/step2_1.yaml extract-ibl
-.venv/bin/asd-celltype --config configs/step2_1.yaml train-eval
+.venv/bin/asd-celltype --config configs/step2_2.yaml refresh-vc-opto
+.venv/bin/asd-celltype --config configs/step2_2.yaml download-vb
+.venv/bin/asd-celltype --config configs/step2_2.yaml extract-vb
+.venv/bin/asd-celltype --config configs/step2_2.yaml extract-ibl
+.venv/bin/asd-celltype --config configs/step2_2.yaml train-eval
 ```
 
-## Step 2.1 Results: Full Allen VC (28 Sessions) & All 44 IBL WT Visual Insertions (`reports/step2_1/`)
+## Step 2.2 Results: VC28 + Visual Behavior `v0.5.0` & Tiered IBL WT Validation (`reports/step2_2/`)
 
-- **Allen Visual Coding (28/28 Cre;Ai32 sessions: 8 PV, 12 SST, 8 VIP)**: `10,809` good cortical units → `10,331` curated units (`2,171 EXC`, `142 PV`, `98 SST`, `21 VIP`, `7,899 UNLABELED`).
-- **IBL 2025 Autism WT Visual Cortex (44 insertions, 13 subjects)**: `325` `label == 1.0` cortical units → `288` negative-spike units (`1 L1, 15 L2/3, 25 L4, 88 L5, 159 L6`), `100%` `cluster_id`-aligned and CCF-layer depth anchored.
-- **Depth Shift Diagnosis Resolved**: Stripping the top-15 headstage-dropout channels plus deep midbrain/thalamic probe trajectories leaves `55.2%` of surviving IBL WT visual units in `L6` (`85.8%` in `L5–L6`), explaining the deeper median depth (`~0.75` vs. Allen `~0.45`) even after CCF layer-anchoring.
-- **In-Fold ACG PCA & Depth Ablation**: Compressing 20 `acg1d` bins to 6 in-fold PCs dropped `PV → VIP` misclassification from `10.3%` (`7/68`) to `1.4%` (`2/142`). `full_multimodal` and `no_depth_multimodal` agree on **`99.3%`** (`286/288`) of IBL WT units.
+- **Combined Allen Training Cohort (`51` unique mice)**:
+  - **Allen VC (`28` mice, `[1, 6 ms]` latency-gated optotagging)**: `2,178 EXC`, `125 PV`, `63 SST`, `16 VIP`.
+  - **Allen VB `v0.5.0` (`23` mice: `12 SST`, `11 VIP`)**: `1,821 EXC`, `257 SST`, `29 VIP` (`9,448` total cortical units).
+  - **Total Curated Labeled Pool**: `3,999 EXC`, `320 SST`, `125 PV`, `45 VIP` (`+14,863 UNLABELED`).
+- **Cross-Dataset & `v0.5.0` Calibration Audit**:
+  - `VC` vs. `VB` median amplitudes match (`EXC: 74.1 vs. 84.8 µV`, `SST: 56.7 vs. 63.8 µV`, `VIP: 43.3 vs. 43.5 µV`), confirming `v0.5.0` scaling.
+  - `VC` vs. `VB` `SST` medians align across waveform duration (`0.358 vs. 0.358 ms`), repolarization slope (`5.54 vs. 5.57`), and cortical depth (`0.540 vs. 0.548`).
+  - Within-neuron VB active-vs-passive comparison shows `log10_firing_rate` (`r = 0.845`) and `lvr` (`r = 0.863`) remain rank-stable while `cv_isi` shifts strongly with task state (`r = 0.553`, `Δ = +0.178`).
 
-### Allen Leave-One-Mouse-Out (LOMO) Cross-Validation (`28` Mice)
+### Mouse-Grouped LOMO Cross-Validation (`51` Mice)
 
-| Model | 4-Class Bal. Acc | 4-Class Macro-F1 | 3-Class IN Bal. Acc | PV vs EXC F1 | OvR ROC-AUC (EXC / PV / SST / VIP) |
-| --- | --- | --- | --- | --- | --- |
-| Full Multimodal (LGBM+ET, ACG-PCA) | 0.645 | 0.625 | 0.622 | 0.813 (ET: 0.841) | 0.952 / 0.949 / 0.892 / 0.733 |
-| No-Depth Multimodal | 0.622 | 0.592 | 0.596 | 0.818 (ET: 0.838) | 0.951 / 0.950 / 0.882 / 0.721 |
-| Morphology + Depth Only | 0.581 | 0.545 | 0.545 | 0.816 (ET: 0.829) | 0.933 / 0.931 / 0.858 / 0.538 |
-| Waveform Only (No Depth) | 0.562 | 0.527 | 0.504 | 0.818 (ET: 0.824) | 0.935 / 0.927 / 0.855 / 0.486 |
+| Model | 4c Bal. Acc | 4c Macro-F1 | 3c IN Bal. Acc | SST F1 | VIP ROC-AUC | OvR ROC-AUC (EXC / PV / SST / VIP) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Full (Passive-Matched) | 0.747 | 0.651 | 0.763 | 0.627 | **0.864** | 0.947 / 0.949 / 0.928 / 0.864 |
+| Full (Active-VB) | 0.685 | 0.610 | 0.735 | 0.609 | 0.810 | 0.938 / 0.953 / 0.923 / 0.810 |
+| No-Depth Multimodal | 0.716 | 0.626 | 0.729 | 0.613 | 0.849 | 0.942 / 0.946 / 0.920 / 0.849 |
+| Morphology + Depth Only | 0.614 | 0.518 | 0.657 | 0.532 | 0.734 | 0.916 / 0.936 / 0.867 / 0.734 |
+| Waveform Only (No Depth) | 0.593 | 0.501 | 0.618 | 0.502 | 0.662 | 0.916 / 0.932 / 0.844 / 0.662 |
 
-### IBL WT Cross-Lab Validation (`288` Units Across `44` Visual Insertions)
+### IBL WT Cross-Lab CCG Validation (`44` Visual Insertions: Strict vs. Expanded `rp_pass_amp35`)
 
-| Model | Predicted WT Proportions (EXC / PV / SST / VIP) | Agreement vs Full | IBL CCG 2x2 (`[[E->E, E->I], [I->E, I->I]]`) | Fisher's $p$ |
-| --- | --- | --- | --- | --- |
-| Full Multimodal | 82.6% / 11.5% / 5.2% / 0.7% | — | `[[21, 9], [2, 5]]` | `0.0562` |
-| No-Depth Multimodal | 82.6% / 11.8% / 4.5% / 1.0% | 99.3% | `[[21, 9], [2, 5]]` | `0.0562` |
-| Morphology + Depth Only | 78.8% / 11.5% / 9.0% / 0.7% | 93.1% | `[[21, 6], [2, 8]]` (OR = 14.0) | **`0.00232`** |
-| Waveform Only (No Depth) | 79.5% / 12.2% / 7.3% / 1.0% | 94.1% | `[[20, 7], [3, 7]]` (OR = 6.67) | **`0.0198`** |
+- **`strict_lbl1` (`n = 288` units, `15 L2/3`)**:
+  - `morphology_depth_only`: `[[20, 5], [3, 9]]`, OR = `12.0`, Fisher's **`p = 0.00206`** (`4/5 PV`, `4/5 SST` confirmed `INH_CCG`).
+  - `waveform_only_no_depth`: `[[21, 6], [2, 8]]`, OR = `14.0`, Fisher's **`p = 0.00232`**.
+  - `full_multimodal_passive_matched`: `p = 0.0424`; `full_multimodal_active_vb`: `p = 0.0503`.
+- **`strict_plus_rp_amp35` (`n = 518` units, `50 L2/3`)**:
+  - `full_multimodal_active_vb`: `[[65, 20], [11, 14]]`, OR = `4.14`, Fisher's **`p = 0.00278`** (`9/10 PV` confirmed `INH_CCG`, outperforming `passive_matched` `p = 0.00648`).
+  - `morphology_depth_only`: `[[62, 16], [14, 18]]`, OR = `4.98`, Fisher's **`p = 0.000347`** (`8/12 PV`, `8/11 SST` confirmed `INH_CCG`).
+  - `waveform_only_no_depth`: `[[67, 18], [9, 16]]`, OR = `6.62`, Fisher's **`p = 9.99e-5`**.
 
-- See [reports/step2_1/metrics.json](reports/step2_1/metrics.json), [confusion_matrices.png](reports/step2_1/confusion_matrices.png), [laminar_profiles.png](reports/step2_1/laminar_profiles.png), and [ibl_ccg_validation.png](reports/step2_1/ibl_ccg_validation.png). (Phase-1 baseline preserved in `reports/poc/`.)
+- See [reports/step2_2/metrics.json](reports/step2_2/metrics.json), [confusion_matrices.png](reports/step2_2/confusion_matrices.png), [laminar_profiles.png](reports/step2_2/laminar_profiles.png), and [ibl_ccg_validation.png](reports/step2_2/ibl_ccg_validation.png). (Earlier baselines preserved in `reports/poc/` and `reports/step2_1/`.)
 
-## Next Steps (Step 2.2 → 2.4)
+## Next Steps (Step 2.3 → 2.4)
 
-1. **Step 2.2 — Allen Visual Behavior – Neuropixels (`v0.5.0+`)**: Ingest active-task `Sst` (`434` units) and `Vip` (`27` units) sessions to bridge the passive-vs-task firing-rate gap and expand SST/VIP labels.
-2. **Step 2.3 — Multimodal Self-Supervised Pretraining (NEMO)**: Jointly pretrain waveform + 3D ACG encoders on unlabeled Allen + IBL WT units while preserving a waveform-only control head.
-3. **Step 2.4 — Frontal WT Validation & ASD Cohort Decoding**: Validate visual → frontal transfer (`ACA`, `PL`, `ILA`, `MOs`) via frontal IBL WT CCGs before decoding *Fmr1*, *Cntnap2*, and *Shank3B* prior-encoding defects.
+1. **Step 2.3 — Multimodal Self-Supervised Pretraining (NEMO)**: Jointly pretrain waveform + 3D ACG encoders on unlabeled cortical units across Allen VC+VB (`14,863` units) and IBL WT while preserving a waveform-only control head to eliminate residual `EXC` spillover into `VIP`/`PV`.
+2. **Step 2.4 — Frontal WT Validation & ASD Cohort Decoding**: Validate visual → frontal transfer (`ACA`, `PL`, `ILA`, `MOs`) via frontal IBL WT CCGs before decoding *Fmr1*, *Cntnap2*, and *Shank3B* prior-encoding defects.
 

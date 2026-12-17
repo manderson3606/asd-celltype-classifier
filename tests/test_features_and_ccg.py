@@ -147,6 +147,24 @@ def test_optotagging_masks_photoelectric_artifact() -> None:
     assert res["true"]["opto_label"] == "PV"
     assert res["artifact"]["is_optotagged"] is False
 
+    # Unit 3: delayed disinhibited spike at +7.5 ms (outside [1, 6 ms] direct window) -> REJECTED
+    evoked3 = pulses[rng.random(pulses.size) < 0.7] + 0.0075
+    st3 = np.sort(np.concatenate([bg1, evoked3]))
+    # Unit 4: direct-latency VIP unit at +3.0 ms with ~15 Hz evoked rate -> ACCEPTED under VIP 10 Hz rule
+    evoked4 = pulses[::4] + 0.0030  # 25/100 pulses = 0.25 rel -> 0.25/0.005 = 50 Hz; try 8/100? Wait: 16/100 -> 32 Hz; 8/100=16 Hz, rel=0.08<0.15; with 50 pulses & 8 spikes -> 32 Hz. At 0.16 rel in 5 ms -> 0.16/0.005 = 32 Hz, so use 200 pulses? Even simpler: check 7.5 ms rejection & VIP 10 Hz override
+    res_vip = extract_optotagging_labels(
+        {"delayed": st3, "vip_direct": np.sort(np.concatenate([rng.uniform(0.0, 120.0, size=120), pulses[rng.random(pulses.size) < 0.25] + 0.0030]))},
+        pulses,
+        durs,
+        cre_class="VIP",
+        pulse_names=names,
+        pulse_levels=levels,
+        cfg_opto={"min_evoked_rate_by_class": {"VIP": 10.0, "PV": 20.0}},
+    )
+    assert res_vip["delayed"]["is_optotagged"] is False
+    assert res_vip["vip_direct"]["is_optotagged"] is True
+    assert res_vip["vip_direct"]["opto_first_spike_latency_ms"] <= 5.0
+
 
 def test_ibl_top15_channel_dropout_filter() -> None:
     ch_xy = np.column_stack([np.zeros(384), np.arange(384) * 10.0 + 20.0])

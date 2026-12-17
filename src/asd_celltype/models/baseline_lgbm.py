@@ -1,4 +1,4 @@
-"""Leave-One-Mouse-Out ensemble classifiers (LGBM + ExtraTrees) with in-fold ACG PCA."""
+"""Mouse-grouped LOMO ensemble classifiers (LGBM + ExtraTrees), VC+VB merge & drift audit."""
 
 from __future__ import annotations
 
@@ -8,6 +8,7 @@ from typing import Any
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
+from scipy.stats import spearmanr
 from sklearn.compose import ColumnTransformer
 from sklearn.decomposition import PCA
 from sklearn.ensemble import ExtraTreesClassifier
@@ -21,7 +22,7 @@ from sklearn.metrics import (
     roc_auc_score,
 )
 from sklearn.model_selection import LeaveOneGroupOut
-from sklearn.pipeline import Pipeline, make_pipeline
+from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 CLASSES = ["EXC", "PV", "SST", "VIP"]
@@ -103,7 +104,7 @@ class EnsembleClassifier:
                     ("pca", PCA(n_components=n_comp, random_state=seed)),
                 ]
             )
-            self.preprocessor: ColumnTransformer | None = ColumnTransformer(
+            self.preprocessor = ColumnTransformer(
                 transformers=[
                     ("direct", SimpleImputer(strategy="median"), self.direct_cols),
                     ("acg_pca", acg_pipe, self.acg_cols),
@@ -171,7 +172,6 @@ class EnsembleClassifier:
 
 
 def apply_bayes_priors(probs_balanced: np.ndarray, weights: np.ndarray) -> np.ndarray:
-    """Shift balanced-classifier posteriors using multiplicative class calibration weights."""
     scaled = probs_balanced * weights[None, :]
     denom = np.sum(scaled, axis=1, keepdims=True)
     return np.where(denom > 1e-12, scaled / denom, 1.0 / probs_balanced.shape[1])
@@ -183,7 +183,6 @@ def fit_prior_calibration_weights(
     max_iter: int = 200,
     tol: float = 1e-6,
 ) -> np.ndarray:
-    """Find positive class weights w (Saerens et al., 2002 EM prior matching) on unlabeled data."""
     p = np.clip(np.asarray(probs_unlabeled, dtype=np.float64), 1e-9, 1.0)
     pi = np.asarray(target_priors, dtype=np.float64)
     pi = pi / np.sum(pi)
@@ -202,7 +201,6 @@ def fit_prior_calibration_weights(
 
 
 def normalized_entropy(probs: np.ndarray) -> np.ndarray:
-    """Shannon entropy normalized to [0, 1]."""
     p = np.clip(probs, 1e-12, 1.0)
     return -np.sum(p * np.log(p), axis=1) / np.log(probs.shape[1])
 
@@ -220,11 +218,12 @@ def _evaluate_lomo(
     df_labeled: pd.DataFrame,
     feature_cols: list[str],
     cfg_model: dict[str, Any],
+    group_col: str = "mouse_group_id",
 ) -> dict[str, Any]:
-    """Run Leave-One-Mouse-Out cross-validation for the LGBM+ExtraTrees ensemble."""
+    """Run strict mouse-grouped Leave-One-Mouse-Out cross-validation."""
     X = df_labeled[feature_cols].copy()
     y = df_labeled["ground_truth_label"].map(CLASS_TO_IDX).to_numpy(dtype=int)
-    groups = df_labeled["specimen_id"].to_numpy()
+    groups = df_labeled[group_col].to_numpy()
     n_acg_pca = int(cfg_model.get("acg_pca_components", 6))
 
     logo = LeaveOneGroupOut()
@@ -332,10 +331,25 @@ def _curate_allen_labels(df: pd.DataFrame, cfg: dict[str, Any]) -> pd.DataFrame:
         & (df["amplitude_cutoff"].fillna(0.0) <= float(qc_cfg["max_amplitude_cutoff"]))
     ].copy()
 
+    per_class_rates = opto_cfg.get("min_evoked_rate_by_class", {})
+    default_rate = float(opto_cfg.get("min_evoked_rate_hz", 20.0))
+    req_rates = out["cre_driver"].map(lambda c: float(per_class_rates.get(str(c), default_rate)))
+
+    rel_ok = True
+    if "opto_reliability" in out.columns:
+        rel_ok = out["opto_reliability"].fillna(0.0) >= float(opto_cfg.get("min_reliability", 0.15))
+    lat_ok = True
+    if "opto_first_spike_latency_ms" in out.columns:
+        lat_ok = out["opto_first_spike_latency_ms"].fillna(999.0) <= float(
+            opto_cfg.get("max_first_spike_latency_ms", 5.0)
+        )
+
     clean_opto = (
         (out["is_optotagged"] == True)
         & (out["opto_evoked_ratio"] >= float(opto_cfg["min_evoked_ratio"]))
-        & (out["opto_evoked_hz"] >= float(opto_cfg["min_evoked_rate_hz"]))
+        & (out["opto_evoked_hz"] >= req_rates)
+        & rel_ok
+        & lat_ok
         & (out["ccg_label"] != "EXC_CCG")
     )
     is_exc = (out["ccg_label"] == "EXC_CCG") & (out["is_optotagged"] == False)
@@ -347,40 +361,129 @@ def _curate_allen_labels(df: pd.DataFrame, cfg: dict[str, Any]) -> pd.DataFrame:
     return out
 
 
+def _swap_vb_temporal_block(df: pd.DataFrame, block_prefix: str) -> pd.DataFrame:
+    """Replace VB full-session temporal columns with 'act_' or 'pas_' block values."""
+    out = df.copy()
+    is_vb = out["dataset"] == "allen_vb"
+    if not np.any(is_vb):
+        return out
+    for col in TEMPORAL_FEATURES:
+        src = f"{block_prefix}{col}"
+        if src in out.columns:
+            out.loc[is_vb, col] = out.loc[is_vb, src]
+    return out
+
+
+def _compute_cross_dataset_audit(df: pd.DataFrame) -> dict[str, Any]:
+    """Compare VC vs VB v0.5.0 amplitudes/features and VB active vs passive temporal shift."""
+    audit: dict[str, Any] = {}
+    vc = df[df["dataset"] == "allen_vc"]
+    vb = df[df["dataset"] == "allen_vb"]
+    if vb.empty or vc.empty:
+        return audit
+
+    check_cols = [
+        "wf_trough_uv",
+        "wf_duration_ms",
+        "wf_repolarization_slope",
+        "normalized_cortical_depth",
+        "firing_rate_hz",
+        "lvr",
+        "cv_isi",
+    ]
+    for cls in ["EXC", "SST", "VIP"]:
+        vc_c = vc[vc["ground_truth_label"] == cls]
+        vb_c = vb[vb["ground_truth_label"] == cls]
+        if vc_c.empty or vb_c.empty:
+            continue
+        audit[f"vc_vs_vb_{cls}"] = {
+            "n_vc": int(len(vc_c)),
+            "n_vb": int(len(vb_c)),
+            "features": {
+                col: {
+                    "vc_median": float(vc_c[col].median()),
+                    "vb_median": float(vb_c[col].median()),
+                }
+                for col in check_cols
+                if col in vc_c.columns and col in vb_c.columns
+            },
+        }
+
+    # Within-neuron active vs passive temporal shift in VB
+    vb_shift: dict[str, Any] = {}
+    for col in ["log10_firing_rate", "cv_isi", "lvr", "burst_index_6ms", "acg_burst_ratio"]:
+        a_col, p_col = f"act_{col}", f"pas_{col}"
+        if a_col in vb.columns and p_col in vb.columns:
+            sub = vb[[a_col, p_col]].dropna()
+            if len(sub) > 10:
+                r, _ = spearmanr(sub[a_col], sub[p_col])
+                vb_shift[col] = {
+                    "act_median": float(sub[a_col].median()),
+                    "pas_median": float(sub[p_col].median()),
+                    "median_delta_act_minus_pas": float((sub[a_col] - sub[p_col]).median()),
+                    "spearman_r": float(r),
+                }
+    audit["vb_within_neuron_active_vs_passive"] = vb_shift
+    return audit
+
+
 def run_training_and_eval(cfg: dict[str, Any]) -> dict[str, Any]:
-    """Train 5 LOMO ensemble models (including depth-ablated controls) on curated Allen units."""
+    """Train mouse-grouped LOMO ensemble models on VC (+ optional VB) and evaluate Go/No-Go gate."""
     derived_dir = Path(cfg["paths"]["derived_dir"])
-    allen_fname = cfg["paths"].get("allen_features_file", "allen_poc_features.parquet")
-    allen_path = derived_dir / allen_fname
-    df_raw = pd.read_parquet(allen_path)
+    vc_fname = cfg["paths"].get("allen_features_file", "allen_poc_features.parquet")
+    df_vc = pd.read_parquet(derived_dir / vc_fname)
+    if "dataset" not in df_vc.columns:
+        df_vc["dataset"] = "allen_vc"
+    if "mouse_group_id" not in df_vc.columns:
+        df_vc["mouse_group_id"] = "vc_" + df_vc["specimen_id"].astype(str)
+
+    vb_fname = cfg["paths"].get("allen_vb_features_file")
+    if vb_fname and (derived_dir / vb_fname).exists():
+        df_vb = pd.read_parquet(derived_dir / vb_fname)
+        # Align shared columns cleanly
+        shared_cols = [c for c in df_vc.columns if c in df_vb.columns]
+        extra_vb = [c for c in df_vb.columns if c.startswith(("act_", "pas_"))]
+        df_raw = pd.concat([df_vc[shared_cols], df_vb[shared_cols + extra_vb]], ignore_index=True)
+    else:
+        df_raw = df_vc
 
     n_total = len(df_raw)
     n_pos_dropped = int((df_raw["wf_is_positive_spike"] != 0.0).sum())
     df = _curate_allen_labels(df_raw, cfg)
 
-    df_labeled = df[df["ground_truth_label"].isin(CLASSES)].copy().reset_index(drop=True)
-    df_unlabeled = df[df["ground_truth_label"] == "UNLABELED"].copy().reset_index(drop=True)
+    cross_dataset_audit = _compute_cross_dataset_audit(df)
 
-    label_counts = df_labeled["ground_truth_label"].value_counts().to_dict()
+    # Prepare passive-matched and active-VB temporal views
+    df_pas = _swap_vb_temporal_block(df, "pas_")
+    df_act = _swap_vb_temporal_block(df, "act_")
+
+    df_labeled_pas = df_pas[df_pas["ground_truth_label"].isin(CLASSES)].copy().reset_index(drop=True)
+    df_labeled_act = df_act[df_act["ground_truth_label"].isin(CLASSES)].copy().reset_index(drop=True)
+    df_labeled_full = df[df["ground_truth_label"].isin(CLASSES)].copy().reset_index(drop=True)
+    df_unlabeled = df_pas[df_pas["ground_truth_label"] == "UNLABELED"].copy().reset_index(drop=True)
+
+    label_counts = df_labeled_pas["ground_truth_label"].value_counts().to_dict()
+    by_dataset_counts = (
+        df_labeled_pas.groupby(["dataset", "ground_truth_label"]).size().unstack(fill_value=0).to_dict(orient="index")
+    )
     print(f"Curated Allen cortical units: {len(df)} (of {n_total} raw; dropped {n_pos_dropped} positive spikes)")
-    print(f"Labeled training units: {label_counts} | Unlabeled units: {len(df_unlabeled)}")
+    print(f"Labeled training units: {label_counts} | unique mice: {df_labeled_pas['mouse_group_id'].nunique()}")
+    print("By dataset:", by_dataset_counts)
 
     cfg_model = cfg["model"]
-    res_full = _evaluate_lomo(df_labeled, FULL_MULTIMODAL_FEATURES, cfg_model)
-    res_nodepth = _evaluate_lomo(df_labeled, NO_DEPTH_MULTIMODAL_FEATURES, cfg_model)
-    res_morph = _evaluate_lomo(df_labeled, MORPH_DEPTH_FEATURES, cfg_model)
-    res_wfonly = _evaluate_lomo(df_labeled, WAVEFORM_ONLY_FEATURES, cfg_model)
-    res_unfilt = _evaluate_lomo(df_labeled, UNFILTERED_MULTIMODAL_FEATURES, cfg_model)
-
-    # Evaluate balanced posteriors + Allen unlabeled diagnostics (no Allen EM weights applied to IBL)
-    priors_dict = cfg_model["cortical_priors"]
-    priors = np.array([float(priors_dict[c]) for c in CLASSES], dtype=np.float64)
-    priors /= priors.sum()
+    res_full_pas = _evaluate_lomo(df_labeled_pas, FULL_MULTIMODAL_FEATURES, cfg_model)
+    res_full_act = _evaluate_lomo(df_labeled_act, FULL_MULTIMODAL_FEATURES, cfg_model)
+    res_full_sess = _evaluate_lomo(df_labeled_full, FULL_MULTIMODAL_FEATURES, cfg_model)
+    res_nodepth = _evaluate_lomo(df_labeled_pas, NO_DEPTH_MULTIMODAL_FEATURES, cfg_model)
+    res_morph = _evaluate_lomo(df_labeled_pas, MORPH_DEPTH_FEATURES, cfg_model)
+    res_wfonly = _evaluate_lomo(df_labeled_pas, WAVEFORM_ONLY_FEATURES, cfg_model)
+    res_unfilt = _evaluate_lomo(df_labeled_pas, UNFILTERED_MULTIMODAL_FEATURES, cfg_model)
 
     unlabeled_summary: dict[str, Any] = {}
     if not df_unlabeled.empty:
         for name, res in [
-            ("full_multimodal", res_full),
+            ("full_multimodal_passive_matched", res_full_pas),
+            ("full_multimodal_active_vb", res_full_act),
             ("no_depth_multimodal", res_nodepth),
             ("morphology_depth_only", res_morph),
             ("waveform_only_no_depth", res_wfonly),
@@ -396,53 +499,50 @@ def run_training_and_eval(cfg: dict[str, Any]) -> dict[str, Any]:
             }
 
     gate_cfg = cfg_model["go_nogo"]
-    pv_exc_f1 = res_full["pv_vs_exc_f1"]
-    pv_exc_et = res_full["pv_vs_exc_f1_extratrees"]
-    sst_f1 = float(res_full["classification_report"]["SST"]["f1-score"])
-    vip_count = int(label_counts.get("VIP", 0))
-    vip_f1 = float(res_full["classification_report"]["VIP"]["f1-score"])
-    vip_pr = res_full["pr_auc"].get("VIP")
-
+    pv_exc_f1 = res_full_pas["pv_vs_exc_f1"]
+    sst_f1 = float(res_full_pas["classification_report"]["SST"]["f1-score"])
+    vip_roc = float(res_full_pas["roc_auc"].get("VIP") or 0.0)
     go_nogo = {
-        "pv_vs_exc_f1_ensemble": pv_exc_f1,
-        "pv_vs_exc_f1_extratrees": pv_exc_et,
-        "pv_vs_exc_passed": bool(max(pv_exc_f1, pv_exc_et) >= float(gate_cfg["min_pv_vs_exc_f1"])),
+        "pv_vs_exc_f1": pv_exc_f1,
+        "pv_vs_exc_passed": bool(pv_exc_f1 >= float(gate_cfg.get("min_pv_vs_exc_f1", 0.80))),
         "sst_f1": sst_f1,
-        "sst_roc_auc": res_full["roc_auc"].get("SST"),
-        "interneuron_3class_bal_acc": res_full["interneuron_3class_bal_acc"],
-        "interneuron_3class_macro_f1": res_full["interneuron_3class_macro_f1"],
-        "vip_count": vip_count,
-        "vip_f1": vip_f1,
-        "vip_roc_auc": res_full["roc_auc"].get("VIP"),
-        "vip_pr_auc": vip_pr,
-        "no_depth_pv_vs_exc_f1": res_nodepth["pv_vs_exc_f1"],
-        "no_depth_macro_f1": res_nodepth["macro_f1"],
+        "sst_passed": bool(sst_f1 >= float(gate_cfg.get("target_sst_f1", 0.65))),
+        "vip_count": int(label_counts.get("VIP", 0)),
+        "vip_f1": float(res_full_pas["classification_report"]["VIP"]["f1-score"]),
+        "vip_roc_auc": vip_roc,
+        "vip_roc_passed": bool(vip_roc >= float(gate_cfg.get("target_vip_roc_auc", 0.85))),
+        "interneuron_3class_bal_acc": res_full_pas["interneuron_3class_bal_acc"],
+        "interneuron_3class_macro_f1": res_full_pas["interneuron_3class_macro_f1"],
     }
 
     for tag, r in [
-        ("Full Multimodal", res_full),
+        ("Full (Passive-Matched)", res_full_pas),
+        ("Full (Active-VB)", res_full_act),
         ("No-Depth Multimodal", res_nodepth),
         ("Morph+Depth Only", res_morph),
-        ("Waveform Only (No Depth)", res_wfonly),
+        ("Waveform Only (NoDepth)", res_wfonly),
     ]:
         print(
-            f"LOMO {tag:24s} -> 4c_bal={r['balanced_accuracy']:.3f}, "
-            f"4c_mF1={r['macro_f1']:.3f}, 3c_IN_bal={r['interneuron_3class_bal_acc']:.3f}, "
-            f"PV_vs_EXC_F1={r['pv_vs_exc_f1']:.3f} (ET={r['pv_vs_exc_f1_extratrees']:.3f}), "
+            f"LOMO {tag:24s} -> 4c_bal={r['balanced_accuracy']:.3f}, 4c_mF1={r['macro_f1']:.3f}, "
+            f"3c_IN_bal={r['interneuron_3class_bal_acc']:.3f}, PV_vs_EXC={r['pv_vs_exc_f1']:.3f}, "
             f"SST_F1={r['classification_report']['SST']['f1-score']:.3f}, "
-            f"VIP_F1={r['classification_report']['VIP']['f1-score']:.3f}"
+            f"VIP_F1={r['classification_report']['VIP']['f1-score']:.3f} (AUC={r['roc_auc'].get('VIP'):.3f})"
         )
 
     return {
-        "df_labeled": df_labeled,
+        "df_labeled": df_labeled_pas,
         "df_unlabeled": df_unlabeled,
         "n_total_allen_units": int(n_total),
         "n_curated_allen_units": int(len(df)),
         "n_positive_spikes_dropped": int(n_pos_dropped),
         "label_counts": label_counts,
-        "priors": priors,
+        "by_dataset_counts": by_dataset_counts,
+        "unique_mouse_groups": int(df_labeled_pas["mouse_group_id"].nunique()),
+        "cross_dataset_audit": cross_dataset_audit,
         "models": {
-            "full_multimodal": res_full,
+            "full_multimodal_passive_matched": res_full_pas,
+            "full_multimodal_active_vb": res_full_act,
+            "full_multimodal_fullsession": res_full_sess,
             "no_depth_multimodal": res_nodepth,
             "morphology_depth_only": res_morph,
             "waveform_only_no_depth": res_wfonly,

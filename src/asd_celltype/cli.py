@@ -23,8 +23,11 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("inventory", help="Inventory Allen Cre sessions and IBL Autism insertions")
     sub.add_parser("download-poc", help="Download PoC Allen NWBs and IBL WT visual insertions")
     sub.add_parser("extract-allen", help="Extract Allen optotagged/CCG labels and features")
+    sub.add_parser("refresh-vc-opto", help="Refresh VC optotagging labels using updated latency/reliability gates")
+    sub.add_parser("download-vb", help="Download Allen Visual Behavior v0.5.0 SST/VIP NWBs")
+    sub.add_parser("extract-vb", help="Extract Allen Visual Behavior features (full, active, passive)")
     sub.add_parser("extract-ibl", help="Extract IBL WT cortical features and CCGs")
-    sub.add_parser("train-eval", help="Train LOMO LightGBM models and run IBL cross-lab validation")
+    sub.add_parser("train-eval", help="Train LOMO ensemble models and run IBL cross-lab validation")
     return parser
 
 
@@ -59,6 +62,24 @@ def main(argv: list[str] | None = None) -> int:
         from asd_celltype.data.allen_vc import run_allen_extraction
 
         run_allen_extraction(cfg)
+        return 0
+
+    if args.command == "refresh-vc-opto":
+        from asd_celltype.data.allen_vc import refresh_allen_vc_optotagging
+
+        refresh_allen_vc_optotagging(cfg)
+        return 0
+
+    if args.command == "download-vb":
+        from asd_celltype.data.allen_vb import download_vb_sessions
+
+        download_vb_sessions(cfg)
+        return 0
+
+    if args.command == "extract-vb":
+        from asd_celltype.data.allen_vb import run_vb_extraction
+
+        run_vb_extraction(cfg)
         return 0
 
     if args.command == "extract-ibl":

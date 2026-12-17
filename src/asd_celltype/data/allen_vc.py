@@ -496,3 +496,89 @@ def run_allen_extraction(cfg: dict[str, Any]) -> Path:
     print(f"Saved {len(full_df)} Allen units to {out_path}")
     print("Overall label counts:", full_df["ground_truth_label"].value_counts().to_dict())
     return out_path
+
+
+def refresh_allen_vc_optotagging(cfg: dict[str, Any]) -> Path:
+    """Fast-refresh optotagging columns in VC parquet using updated latency/reliability gates."""
+    meta_dir = cfg["paths"]["allen_vc_meta_dir"]
+    sessions_dir = Path(cfg["paths"]["allen_vc_sessions_dir"])
+    derived_dir = Path(cfg["paths"]["derived_dir"])
+    in_fname = cfg["paths"].get("allen_vc_raw_features_file", "allen_vc28_features.parquet")
+    out_fname = cfg["paths"].get("allen_features_file", "allen_vc28_shortlat_features.parquet")
+
+    df = pd.read_parquet(derived_dir / in_fname)
+    sessions, _, _, _ = load_metadata_tables(meta_dir)
+    sess_meta = sessions.set_index("id")[["session_type", "specimen_id"]].to_dict(orient="index")
+
+    updated_opto: dict[int, dict[str, Any]] = {}
+    for sid, grp in df.groupby("session_id"):
+        sid_int = int(sid)
+        nwb_path = sessions_dir / f"session_{sid_int}" / f"session_{sid_int}.nwb"
+        cre_class = str(grp["cre_driver"].iloc[0])
+        target_uids = set(grp["unit_id"].astype(int).tolist())
+        spike_times_by_unit: dict[int, np.ndarray] = {}
+
+        with h5py.File(nwb_path, "r") as f:
+            u_ids = f["units/id"][:]
+            st_idx = f["units/spike_times_index"][:]
+            og = f["processing/optotagging/optogenetic_stimulation"]
+            pulse_starts = og["start_time"][:]
+            pulse_durs = og["duration"][:]
+            pulse_names = og["stimulus_name"][:]
+            pulse_levels = og["level"][:]
+
+            for i, uid_raw in enumerate(u_ids):
+                uid = int(uid_raw)
+                if uid in target_uids:
+                    s0 = 0 if i == 0 else int(st_idx[i - 1])
+                    spike_times_by_unit[uid] = f["units/spike_times"][s0 : int(st_idx[i])].astype(
+                        np.float64
+                    )
+
+        res = extract_optotagging_labels(
+            spike_times_by_unit,
+            pulse_starts,
+            pulse_durs,
+            cre_class=cre_class,
+            pulse_names=pulse_names,
+            pulse_levels=pulse_levels,
+            cfg_opto=cfg["optotagging"],
+        )
+        updated_opto.update(res)
+
+    opto_df = pd.DataFrame.from_dict(updated_opto, orient="index")
+    for col in opto_df.columns:
+        df[col] = df["unit_id"].map(opto_df[col])
+
+    df["session_type"] = df["session_id"].map(lambda s: sess_meta.get(int(s), {}).get("session_type", "unknown"))
+    df["dataset"] = "allen_vc"
+    df["mouse_group_id"] = "vc_" + df["specimen_id"].astype(str)
+
+    # Re-resolve ground_truth_label with EXC_CCG conflict rejection
+    df["ground_truth_label"] = np.where(
+        (df["is_optotagged"] == True) & (df["ccg_label"] != "EXC_CCG"),
+        df["opto_label"],
+        np.where(
+            (df["ccg_label"] == "EXC_CCG") & (df["is_optotagged"] == False),
+            "EXC",
+            "UNLABELED",
+        ),
+    )
+
+    out_path = derived_dir / out_fname
+    df.to_parquet(out_path, index=False)
+    print(f"Refreshed {len(df)} VC units -> {out_path}")
+    print("VC short-latency label counts:", df["ground_truth_label"].value_counts().to_dict())
+
+    # Audit brain_observatory_1.1 vs functional_connectivity cleanliness
+    cur = df[(df["wf_is_positive_spike"] == 0.0) & (df["amplitude_cutoff"].fillna(0.0) <= float(cfg["allen_qc"]["max_amplitude_cutoff"]))]
+    for drv in ["PV", "SST", "VIP"]:
+        sub = cur[cur["ground_truth_label"] == drv]
+        print(f"Audit VC {drv} (n={len(sub)}):")
+        for stype, g in sub.groupby("session_type"):
+            print(
+                f"  {stype:24s}: n={len(g):3d} ({g['session_id'].nunique()} sess) | "
+                f"dur_med={g['wf_duration_ms'].median():.3f} | dur>0.40={(g['wf_duration_ms']>0.40).sum()} | "
+                f"lat_med={g['opto_first_spike_latency_ms'].median():.2f}ms"
+            )
+    return out_path

@@ -373,11 +373,15 @@ def extract_insertion_cortical_units(
 
     n_channels_total = len(ch_acronyms)
     n_clusters_total = len(cl_ch)
+    include_rp_tier = bool(qc_cfg.get("include_rp_amp35_tier", False))
+    min_amp_uv = float(qc_cfg.get("rp_tier_min_amp_uv", 35.0))
     rows: list[dict[str, Any]] = []
-    spike_times_by_unit: dict[int, np.ndarray] = {}
+    spike_times_strict: dict[int, np.ndarray] = {}
+    spike_times_all_single: dict[int, np.ndarray] = {}
 
     n_lbl_1 = 0
     n_lbl_066 = 0
+    n_rp_amp35 = 0
 
     for u_idx in range(len(cl_metrics)):
         m_row = cl_metrics.iloc[u_idx]
@@ -395,9 +399,20 @@ def extract_insertion_cortical_units(
 
         if lbl_val >= 0.66:
             n_lbl_066 += 1
-        if lbl_val < 1.0:
+
+        is_strict = lbl_val >= 1.0
+        sliding_rp = float(m_row.get("slidingRP_viol", 0.0))
+        amp_med_uv = float(m_row.get("amp_median", 0.0)) * 1e6
+        is_rp_amp35 = (not is_strict) and (lbl_val >= 0.66) and (sliding_rp >= 0.5) and (amp_med_uv >= min_amp_uv)
+
+        if is_strict:
+            n_lbl_1 += 1
+            qc_tier = "strict_lbl1"
+        elif include_rp_tier and is_rp_amp35:
+            n_rp_amp35 += 1
+            qc_tier = "rp_pass_amp35"
+        else:
             continue
-        n_lbl_1 += 1
 
         if float(m_row.get("firing_rate", 0.0)) < float(qc_cfg["min_firing_rate_hz"]):
             continue
@@ -408,7 +423,9 @@ def extract_insertion_cortical_units(
         st = np.sort(sp_times_sorted[s0:s1])
         if st.size < 10:
             continue
-        spike_times_by_unit[cid] = st
+        spike_times_all_single[cid] = st
+        if is_strict:
+            spike_times_strict[cid] = st
 
         # Index cl_wf / cl_wf_ch by cid (NOT u_idx) so omitted clusters cannot misalign waveforms
         wf_u = cl_wf[cid]  # (82, 32) in uV
@@ -456,8 +473,10 @@ def extract_insertion_cortical_units(
             "peak_channel": peak_ch,
             "probe_y_um": float(ch_xy[peak_ch, 1]),
             "ibl_label": lbl_val,
+            "ibl_qc_tier": qc_tier,
+            "ibl_amp_median_uv": amp_med_uv,
             "ibl_presence_ratio": float(m_row.get("presence_ratio", np.nan)),
-            "ibl_sliding_rp": float(m_row.get("slidingRP_viol", np.nan)),
+            "ibl_sliding_rp": sliding_rp,
             "probe_ctx_lbl_1_count": n_lbl_1,
             "probe_ctx_lbl_066_count": n_lbl_066,
         }
@@ -481,10 +500,18 @@ def extract_insertion_cortical_units(
         dorsal_is_larger=True,
     )
 
-    # Independent short-latency CCGs inside this IBL insertion
-    ccg_res = analyze_session_ccgs(spike_times_by_unit, cfg_ccg=cfg["ccg"])
-    ccg_df = pd.DataFrame.from_dict(ccg_res, orient="index")
-    df = df.set_index("cluster_id").join(ccg_df).reset_index()
+    # Independent short-latency CCGs strictly within strict_lbl1 AND across all retained single units
+    ccg_strict = analyze_session_ccgs(spike_times_strict, cfg_ccg=cfg["ccg"])
+    ccg_all = analyze_session_ccgs(spike_times_all_single, cfg_ccg=cfg["ccg"])
+    ccg_df = pd.DataFrame.from_dict(ccg_strict, orient="index")
+    ccg_all_s = pd.Series({k: v["ccg_label"] for k, v in ccg_all.items()}, name="ccg_label_all_single")
+    if not ccg_df.empty:
+        df = df.set_index("cluster_id").join(ccg_df).join(ccg_all_s).reset_index()
+    else:
+        df = df.set_index("cluster_id").join(ccg_all_s).reset_index()
+        df["ccg_label"] = "NONE"
+    df["ccg_label"] = df["ccg_label"].fillna("NONE")
+    df["ccg_label_all_single"] = df["ccg_label_all_single"].fillna("NONE")
     return df
 
 
