@@ -828,9 +828,49 @@ def _run_behavioral_audit_stats(
             "fisher_p": float(f_p),
         }
 
+    # Mouse-level PV Mean Depth x Genotype interaction (y ~ 1 + is_asd + depth_c + is_asd*depth_c)
+    m_inter = mouse_df[["kernel_xcorr_lag_ms", "pv_mean_depth", "genotype"]].dropna()
+    y_i = m_inter["kernel_xcorr_lag_ms"].to_numpy(dtype=np.float64)
+    g_asd = (m_inter["genotype"] != "WT").to_numpy(dtype=np.float64)
+    d_i = m_inter["pv_mean_depth"].to_numpy(dtype=np.float64)
+    dc_i = d_i - float(np.mean(d_i))
+    X_i = np.column_stack([np.ones(len(y_i), dtype=np.float64), g_asd, dc_i, g_asd * dc_i])
+    coef_i = np.linalg.lstsq(X_i, y_i, rcond=None)[0]
+    resid_i = y_i - X_i @ coef_i
+    df_i = max(len(y_i) - 4, 1)
+    s2_i = float(np.sum(resid_i * resid_i) / df_i)
+    cov_i = s2_i * np.linalg.inv(X_i.T @ X_i)
+    b_inter = float(coef_i[3])
+    se_inter = float(np.sqrt(max(cov_i[3, 3], 1e-18)))
+    t_p_inter = float(2.0 * stats.t.sf(abs(b_inter / se_inter), df=df_i))
+    n_perm_inter = 10000
+    rng_i = np.random.default_rng(42)
+    b_perms = np.empty(n_perm_inter, dtype=np.float64)
+    for pi_perm in range(n_perm_inter):
+        g_p = rng_i.permutation(g_asd)
+        X_p = np.column_stack([np.ones(len(y_i), dtype=np.float64), g_p, dc_i, g_p * dc_i])
+        b_perms[pi_perm] = float(np.linalg.lstsq(X_p, y_i, rcond=None)[0][3])
+    perm_p_inter = float((np.sum(np.abs(b_perms) >= abs(b_inter)) + 1) / (n_perm_inter + 1))
+    wt_d_rho, wt_d_p = stats.spearmanr(wt_m["pv_mean_depth"], wt_m["kernel_xcorr_lag_ms"])
+    asd_d_rho, asd_d_p = stats.spearmanr(asd_m["pv_mean_depth"], asd_m["kernel_xcorr_lag_ms"])
+
     wt_depth_partial_audit = {
         "partial_spearman_rows": wt_partial_rows,
         "wt_alpha_vs_beta_prior": {"n_mice": int(len(wt_m)), "spearman_rho": float(ab_rho), "spearman_p": float(ab_p)},
+        "depth_x_genotype_interaction": {
+            "n_mice": int(len(y_i)),
+            "wt_slope_ms_per_unit": float(coef_i[2]),
+            "asd_slope_ms_per_unit": float(coef_i[2] + coef_i[3]),
+            "slope_diff_asd_minus_wt": b_inter,
+            "se_inter": se_inter,
+            "t_p": t_p_inter,
+            "perm_p": perm_p_inter,
+            "n_perm": n_perm_inter,
+            "wt_depth_spearman_rho": float(wt_d_rho),
+            "wt_depth_spearman_p": float(wt_d_p),
+            "asd_depth_spearman_rho": float(asd_d_rho),
+            "asd_depth_spearman_p": float(asd_d_p),
+        },
         "drop_nyu41_nyu38": {
             "n_wt": int(wt_no41_38.size),
             "n_asd": int(asd_no41_38.size),
@@ -1463,14 +1503,14 @@ def _plot_fig3_mouse_performance_and_subgroups(
     corr_lookup = {(r["scope"], r["covariate"]): r for r in audit["covariate_correlations"]}
 
     scatter_specs = [
-        ("acc_hc", "High-Contrast Accuracy (|c| >= 25%)", "A. Task Accuracy vs Visual PV Lag", (0.45, 1.03)),
-        ("rt_hc_ms", "Median HC Reaction Time (ms)", "B. Reaction Time vs Visual PV Lag", (85.0, 405.0)),
-        ("session_median_move_dur_ms", "Median Movement Duration (ms)", "C. Wheel Movement Duration vs Visual PV Lag", (165.0, 600.0)),
-        ("act_alpha", "Subjective Prior Learning Rate (alpha)", "D. Prior Learning Rate vs Visual PV Lag", (-0.04, 0.98)),
-        ("act_beta_prior", "Subjective Prior Weight (beta_prior)", "E. Subjective Prior Weight vs Visual PV Lag", (1.5, 16.0)),
+        ("acc_hc", "High-Contrast Accuracy (|c| >= 25%)", "A. Task Accuracy vs Visual PV Lag", (0.45, 1.03), "left"),
+        ("rt_hc_ms", "Median HC Reaction Time (ms)", "B. Reaction Time vs Visual PV Lag", (85.0, 405.0), "right"),
+        ("session_median_move_dur_ms", "Median Movement Duration (ms)", "C. Wheel Movement Duration vs Visual PV Lag", (165.0, 600.0), "right"),
+        ("act_alpha", "Subjective Prior Learning Rate (alpha)", "D. Prior Learning Rate (Depth-Confounded)", (-0.04, 0.98), "right"),
+        ("pv_mean_depth", "PV Mean Normalized Cortical Depth (0=pia, 1=WM)", "E. PV Cortical Depth × Genotype Interaction", (0.33, 1.02), "left"),
     ]
 
-    for pi, (xcol, xlabel, title, xlim) in enumerate(scatter_specs):
+    for pi, (xcol, xlabel, title, xlim, box_side) in enumerate(scatter_specs):
         ax = axes[pi]
         for g in GENOTYPES:
             gm = mouse_df[mouse_df["genotype"] == g].dropna(subset=[xcol, "kernel_xcorr_lag_ms"])
@@ -1484,46 +1524,109 @@ def _plot_fig3_mouse_performance_and_subgroups(
                 label=g if pi == 0 else None,
                 zorder=4,
             )
-            # Label WT extreme lag & notable behavioral points
+            # Label WT extreme lag & notable behavioral/laminar points without collisions
             for _, r in gm.iterrows():
-                if (g == "WT" and (r["kernel_xcorr_lag_ms"] <= -30 or r["subject"] in ("NYU-42", "NYU-32"))) or (
-                    r["subject"] in ("SH014", "SH013", "FMR012", "CSP028")
-                ):
-                    ax.annotate(
-                        str(r["subject"]),
-                        xy=(r[xcol], r["kernel_xcorr_lag_ms"]),
-                        xytext=(4, 3),
-                        textcoords="offset points",
-                        fontsize=7.0,
-                        color="#222222",
-                    )
+                subj = str(r["subject"])
+                is_wt_lbl = g == "WT" and (
+                    r["kernel_xcorr_lag_ms"] <= -30
+                    or subj in ("NYU-42", "NYU-32")
+                    or (xcol == "pv_mean_depth" and subj == "NYU-58")
+                )
+                is_asd_lbl = subj in ("SH014", "SH013", "FMR012", "CSP028") or (
+                    xcol == "pv_mean_depth" and subj == "SH023"
+                )
+                if not (is_wt_lbl or is_asd_lbl):
+                    continue
+                xy_off = (4, 3)
+                ha_lbl = "left"
+                if xcol == "pv_mean_depth":
+                    if subj in ("CSP028", "FMR012"):
+                        xy_off, ha_lbl = (-5, 3), "right"
+                    elif subj == "NYU-32":
+                        xy_off, ha_lbl = (-2, 6), "center"
+                    elif subj == "SH014":
+                        xy_off, ha_lbl = (-4, 4), "right"
+                ax.annotate(
+                    subj,
+                    xy=(r[xcol], r["kernel_xcorr_lag_ms"]),
+                    xytext=xy_off,
+                    textcoords="offset points",
+                    fontsize=7.0,
+                    ha=ha_lbl,
+                    color="#222222",
+                )
 
-        # WT trendline when significant or strong
+        # Trendlines
         wt_s = mouse_df[mouse_df["genotype"] == "WT"][[xcol, "kernel_xcorr_lag_ms"]].dropna()
         if len(wt_s) >= 5:
             slope, intercept = np.polyfit(wt_s[xcol], wt_s["kernel_xcorr_lag_ms"], 1)
             xs_line = np.linspace(float(wt_s[xcol].min()), float(wt_s[xcol].max()), 50)
-            ax.plot(xs_line, slope * xs_line + intercept, color="#4d4d4d", ls="--", lw=1.3, alpha=0.75)
+            if xcol == "act_alpha":
+                ax.plot(xs_line, slope * xs_line + intercept, color="#666666", ls=":", lw=1.2, alpha=0.60)
+            elif xcol == "pv_mean_depth":
+                ax.plot(xs_line, slope * xs_line + intercept, color="#4d4d4d", ls="--", lw=1.8, alpha=0.88, label="WT fit")
+            else:
+                ax.plot(xs_line, slope * xs_line + intercept, color="#4d4d4d", ls="--", lw=1.3, alpha=0.75)
+        if xcol == "pv_mean_depth":
+            asd_s = mouse_df[mouse_df["genotype"] != "WT"][[xcol, "kernel_xcorr_lag_ms"]].dropna()
+            if len(asd_s) >= 5:
+                s_a, i_a = np.polyfit(asd_s[xcol], asd_s["kernel_xcorr_lag_ms"], 1)
+                xs_a = np.linspace(float(asd_s[xcol].min()), float(asd_s[xcol].max()), 50)
+                ax.plot(xs_a, s_a * xs_a + i_a, color="#d95f02", ls="-.", lw=1.8, alpha=0.88, label="All_ASD fit")
+            ax.legend(loc="upper left", fontsize=7.6, frameon=True)
 
         c_wt = corr_lookup.get(("WT", xcol))
         c_asd = corr_lookup.get(("All_ASD", xcol))
         c_all = corr_lookup.get(("All_25", xcol))
-        lines = []
-        if c_wt:
-            lines.append(f"WT (n={c_wt['n_mice']}): rho={c_wt['spearman_rho']:+.2f}, p={c_wt['spearman_p']:.3f}")
-        if c_asd:
-            lines.append(f"ASD (n={c_asd['n_mice']}): rho={c_asd['spearman_rho']:+.2f}, p={c_asd['spearman_p']:.3f}")
-        if c_all:
-            lines.append(f"All (n={c_all['n_mice']}): rho={c_all['spearman_rho']:+.2f}, p={c_all['spearman_p']:.3f}")
+        if xcol == "act_alpha":
+            p_all = next(
+                r
+                for r in audit["wt_depth_partial_corr_and_nonparam"]["partial_spearman_rows"]
+                if r["scope"] == "WT_all_11m" and r["covariate"] == "act_alpha"
+            )
+            p_no41 = next(
+                r
+                for r in audit["wt_depth_partial_corr_and_nonparam"]["partial_spearman_rows"]
+                if r["scope"] == "WT_excl_NYU41_10m" and r["covariate"] == "act_alpha"
+            )
+            lines = [
+                f"WT raw (n={c_wt['n_mice']}): rho={c_wt['spearman_rho']:+.2f}, p={c_wt['spearman_p']:.3f}",
+                f"WT partial | depth: rho={p_all['partial_spearman_rho']:+.2f}, perm p={p_all['partial_perm_p']:.3f}",
+                f"WT excl NYU-41 | depth: rho={p_no41['partial_spearman_rho']:+.2f}, p={p_no41['partial_perm_p']:.3f}",
+                f"ASD (n={c_asd['n_mice']}): rho={c_asd['spearman_rho']:+.2f}, p={c_asd['spearman_p']:.3f}",
+            ]
+        elif xcol == "pv_mean_depth":
+            inter = audit["wt_depth_partial_corr_and_nonparam"]["depth_x_genotype_interaction"]
+            adj_d = next(
+                r
+                for r in audit["cohort_metadata_balance"]["restricted_and_adjusted_models"]
+                if r["model_key"] == "adj_pv_mean_depth"
+            )
+            lines = [
+                f"WT (n={c_wt['n_mice']}): rho={c_wt['spearman_rho']:+.2f}, p={c_wt['spearman_p']:.3f}",
+                f"ASD (n={c_asd['n_mice']}): rho={c_asd['spearman_rho']:+.2f}, p={c_asd['spearman_p']:.3f}",
+                f"Depth x ASD Δslope: {inter['slope_diff_asd_minus_wt']:+.0f} ms (perm p={inter['perm_p']:.4f})",
+                f"Depth-adj ASD vs WT: {adj_d['beta']:+.1f} ms (p={adj_d['perm_p']:.4f})",
+            ]
+        else:
+            lines = []
+            if c_wt:
+                lines.append(f"WT (n={c_wt['n_mice']}): rho={c_wt['spearman_rho']:+.2f}, p={c_wt['spearman_p']:.3f}")
+            if c_asd:
+                lines.append(f"ASD (n={c_asd['n_mice']}): rho={c_asd['spearman_rho']:+.2f}, p={c_asd['spearman_p']:.3f}")
+            if c_all:
+                lines.append(f"All (n={c_all['n_mice']}): rho={c_all['spearman_rho']:+.2f}, p={c_all['spearman_p']:.3f}")
+
+        box_x = 0.03 if box_side == "left" else 0.97
         ax.text(
-            0.03,
+            box_x,
             0.04,
             "\n".join(lines),
             transform=ax.transAxes,
-            fontsize=7.5,
+            fontsize=7.3 if xcol in ("act_alpha", "pv_mean_depth") else 7.5,
             va="bottom",
-            ha="left",
-            bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="#cccccc", alpha=0.9),
+            ha=box_side,
+            bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="#cccccc", alpha=0.92),
         )
         ax.axhline(0.0, color="black", ls=":", lw=0.9)
         ax.set_xlim(*xlim)
@@ -1535,21 +1638,31 @@ def _plot_fig3_mouse_performance_and_subgroups(
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.953), ncol=4, fontsize=9.0, frameon=True)
 
-    # Panel F: Behavioral & Anatomical Subgroup Robustness Bars (WT vs All_ASD)
+    # Panel F: Behavioral, Anatomical & Metadata Subgroup Robustness Bars (WT vs All_ASD)
     ax_f = axes[5]
-    keep_keys = [
-        "all_25m_peak30",
-        "high_acc_matched",
-        "visp_only",
-        "higher_order_vis_only",
-        "fast_rt_mice",
-        "slow_rt_mice",
-        "high_prior_wt",
-        "layer_5_6_only",
+    sub_map = {r["subset_key"]: r for r in audit["subgroup_audits_all_asd_vs_wt"]}
+    meta_map = {r["model_key"]: r for r in audit["cohort_metadata_balance"]["restricted_and_adjusted_models"]}
+    panel_f_specs = [
+        ("subgroup", "all_25m_peak30", "All Mice"),
+        ("subgroup", "high_acc_matched", "High-Acc (acc>=80%, n>=400)"),
+        ("subgroup", "visp_only", "Primary Visual (VISp)"),
+        ("subgroup", "slow_rt_mice", "Slow-RT (> 151 ms)"),
+        ("subgroup", "no_single_pv_gt1", "Multi-PV (>= 2 PV units)"),
+        ("subgroup", "layer_5_6_only", "Deep L5/L6 Only"),
+        ("meta", "protocol_6_4_2_only", "Protocol 6.4.2 Only"),
+        ("meta", "year_ge_2021_only", "Recorded Year >= 2021"),
+        ("meta", "adj_depth_date_visp", "Adj: Depth + Date + VISp"),
     ]
-    sub_rows = [r for k in keep_keys for r in audit["subgroup_audits_all_asd_vs_wt"] if r["subset_key"] == k]
+    sub_rows = []
+    y_labels = []
+    for kind, key, ylbl in panel_f_specs:
+        rec = sub_map.get(key) if kind == "subgroup" else meta_map.get(key)
+        if rec is not None:
+            sub_rows.append(rec)
+            y_labels.append(ylbl)
+
     yf = np.arange(len(sub_rows))
-    h = 0.36
+    h = 0.35
     wt_means = [r["mouse_mean_wt"] for r in sub_rows]
     asd_means = [r["mouse_mean_mut"] for r in sub_rows]
     ax_f.barh(yf - h / 2, wt_means, height=h, color="#4d4d4d", alpha=0.82, label="WT Mean")
@@ -1562,20 +1675,20 @@ def _plot_fig3_mouse_performance_and_subgroups(
             f"Δ={r['beta']:+.1f}ms, p={r['perm_p']:.4f} ({r['n_mice_wt']}w/{r['n_mice_mut']}a)",
             va="center",
             ha="left",
-            fontsize=7.3,
+            fontsize=7.1,
             fontweight="bold" if r["perm_p"] < 0.01 else "normal",
         )
     ax_f.axvline(0.0, color="black", ls=":", lw=1.0)
     ax_f.set_yticks(yf)
-    ax_f.set_yticklabels([r["label"].replace(" (peak>=0.30)", "").replace(" (acc_hc>=0.80, n>=400)", "\n(acc>=80%, n>=400)") for r in sub_rows], fontsize=7.6)
-    ax_f.set_xlim(-62.0, 56.0)
-    ax_f.set_ylim(len(sub_rows) + 0.9, -0.65)
+    ax_f.set_yticklabels(y_labels, fontsize=7.6)
+    ax_f.set_xlim(-62.0, 58.0)
+    ax_f.set_ylim(len(sub_rows) + 0.95, -0.65)
     ax_f.set_xlabel("Mouse Mean Visual PV Lag (ms)", fontsize=9.0)
-    ax_f.set_title("F. Robustness After Performance, Area, RT, Prior & Layer Matching", fontsize=10.2, fontweight="bold")
-    ax_f.legend(loc="lower left", ncol=2, fontsize=8.0, frameon=True)
+    ax_f.set_title("F. Robustness Across Task, Anatomical, & Metadata Controls", fontsize=10.2, fontweight="bold")
+    ax_f.legend(loc="lower left", ncol=2, fontsize=7.8, frameon=True)
 
     fig.suptitle(
-        "Stage 2.8b: Relating Visual PV Lag to Mouse Task Performance, Subjective Prior Strategy, & Matched Controls",
+        "Stage 2.8b: Relating Visual PV-EXC Decoupling to Task Performance, Prior Strategy, Laminar Depth, & Matched Controls",
         fontsize=12.5,
         fontweight="bold",
         y=0.988,
@@ -1656,6 +1769,13 @@ def _format_summary_md(
     lines.append("\n## 7. Confounder Audit 1: WT Depth-Controlled Partial Spearman & Nonparametric Checks\n")
     ab = wt_p["wt_alpha_vs_beta_prior"]
     lines.append(f"- WT `act_alpha` vs `act_beta_prior` collinearity (`n={ab['n_mice']}`): `rho={ab['spearman_rho']:+.3f}`, `p={ab['spearman_p']:.3e}`")
+    dxi = wt_p["depth_x_genotype_interaction"]
+    lines.append(
+        f"- PV Mean Depth × Genotype interaction (`n={dxi['n_mice']}` mice): "
+        f"WT slope `{dxi['wt_slope_ms_per_unit']:+.1f}` ms/unit (`rho={dxi['wt_depth_spearman_rho']:+.3f}`, `p={dxi['wt_depth_spearman_p']:.4f}`), "
+        f"ASD slope `{dxi['asd_slope_ms_per_unit']:+.1f}` ms/unit (`rho={dxi['asd_depth_spearman_rho']:+.3f}`, `p={dxi['asd_depth_spearman_p']:.4f}`), "
+        f"Δslope `{dxi['slope_diff_asd_minus_wt']:+.1f}` ms/unit (`t_p={dxi['t_p']:.4f}`, `perm_p={dxi['perm_p']:.4f}`)"
+    )
     dn = wt_p["drop_nyu41_nyu38"]
     lines.append(
         f"- Drop `NYU-41` & `NYU-38`: WT (`n={dn['n_wt']}`, mean `{dn['wt_mean']:+.1f}` / med `{dn['wt_median']:+.1f}` ms) vs ASD (`n={dn['n_asd']}`, mean `{dn['asd_mean']:+.1f}` / med `{dn['asd_median']:+.1f}` ms) | MW `p={dn['mw_p']:.4f}` | cluster `beta={dn['cluster_beta']:+.2f}` ms, `perm_p={dn['cluster_perm_p']:.4f}`"
