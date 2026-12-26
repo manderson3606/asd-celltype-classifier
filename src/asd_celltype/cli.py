@@ -41,6 +41,10 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("run-stage2-6", help="Run Stage 2.6 behavioral subjective-prior modeling & 12-contrast panel")
     sub.add_parser("run-stage2-7", help="Run Stage 2.7 stimulus kernels, 2D heatmaps, & EXC*INH interactions")
     sub.add_parser("run-stage2-8", help="Run Stage 2.8 mechanistic verification (Fmr1 state sync, RT/Hz, Visual PV lag)")
+    sub.add_parser(
+        "run-stage2-8-pv-behavior",
+        help="Run Stage 2.8b behavioral task/performance dissection of Visual PV lag shift",
+    )
     p_exp = sub.add_parser(
         "export-artifact",
         help="Package frozen WT NEMO weights, INLP k=4 projection, and stacked_mm_raw/wf_raw heads",
@@ -208,6 +212,12 @@ def main(argv: list[str] | None = None) -> int:
         from asd_celltype.validation.stage2_8_runner import run_stage2_8
 
         run_stage2_8(cfg)
+        return 0
+
+    if args.command == "run-stage2-8-pv-behavior":
+        from asd_celltype.validation.stage2_8_visual_pv_behavior import run_stage2_8_visual_pv_behavior
+
+        run_stage2_8_visual_pv_behavior(cfg)
         return 0
 
     if args.command == "export-artifact":
